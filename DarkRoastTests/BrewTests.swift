@@ -250,22 +250,6 @@ final class BrewTests: XCTestCase {
         XCTAssertEqual(limited.summary(at: limited.startedAt + 3725), "1:02:05 of 5:00:00 · PID \(limited.pid)")
     }
 
-    func testOnlyTheFirstClickCounts() throws {
-        func click(_ count: Int) throws -> NSEvent {
-            try XCTUnwrap(NSEvent.mouseEvent(
-                with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                context: nil, eventNumber: 0, clickCount: count, pressure: 0))
-        }
-        XCTAssertFalse(try click(1).isRepeatedClick)
-        XCTAssertTrue(try click(2).isRepeatedClick)
-        XCTAssertTrue(try click(3).isRepeatedClick)
-        // A press of the space bar on a focused button.
-        let key = try XCTUnwrap(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-            context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
-        XCTAssertFalse(key.isRepeatedClick)
-    }
-
     func testCopyLeavesOutTheWatchedPID() throws {
         let brew = try makeBrew()
         XCTAssertEqual(brew.nextCommand, "caffeinate -ims\(watch) & pmset displaysleepnow")

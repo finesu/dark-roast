@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// One of the three flag tiles: `-i`, `-m`, `-s`.
@@ -103,5 +104,32 @@ struct BoxButtonStyle: ButtonStyle {
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
             .opacity(isEnabled ? 1 : 0.4)
             .contentShape(.rect)
+    }
+}
+
+/// Lets only the first click of a double click through to the buttons in front of it. They change after a click,
+/// so the second one would land on another button: on Stop right after Start.
+///
+/// It stops the mouse events themselves. The buttons' actions don't look at the click count,
+/// because the keyboard and VoiceOver press them too, without a mouse event.
+struct SingleClicksOnly: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Area() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Area: NSView {
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+                guard let self, event.window == self.window, event.clickCount > 1,
+                      self.bounds.contains(self.convert(event.locationInWindow, from: nil))
+                else { return event }
+                return nil
+            }
+        }
     }
 }

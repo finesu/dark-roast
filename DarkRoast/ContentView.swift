@@ -90,11 +90,12 @@ struct ContentView: View {
 
     private var buttons: some View {
         HStack(spacing: 8) {
-            Button(brew.isRunning ? "Stop" : "Start") {
-                onSingleClick { brew.isRunning ? brew.stop() : brew.start() }
+            // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
+            if brew.isRunning {
+                mainButton("Stop") { brew.stop() }
+            } else {
+                mainButton("Start") { brew.start() }
             }
-            .buttonStyle(BoxButtonStyle(
-                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true))
             if brew.needsRestart {
                 secondButton("Restart") { brew.restart() }
             } else if brew.isRunning && brew.settings.display == .offNow {
@@ -106,23 +107,17 @@ struct ContentView: View {
                 .disabled(true)
                 .help("Not available yet")
         }
+        .background(SingleClicksOnly())
+    }
+
+    private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(label, action: action)
+            .buttonStyle(BoxButtonStyle(
+                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true))
     }
 
     private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
-        Button(label) { onSingleClick(action) }
+        Button(label, action: action)
             .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true))
-    }
-
-    /// The buttons change under the pointer: the second click of a double click on Start would land on Stop.
-    private func onSingleClick(_ action: () -> Void) {
-        if NSApp.currentEvent?.isRepeatedClick != true { action() }
-    }
-}
-
-extension NSEvent {
-    /// The second and later clicks of a double or triple click. The speed is the one from System Settings.
-    var isRepeatedClick: Bool {
-        // Only mouse events have a click count. Asking a key press for it throws.
-        (type == .leftMouseUp || type == .leftMouseDown) && clickCount > 1
     }
 }
