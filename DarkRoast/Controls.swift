@@ -90,6 +90,7 @@ struct BoxButtonStyle: ButtonStyle {
     let border: Color
     let isWide: Bool
     var isBold = false
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -100,6 +101,7 @@ struct BoxButtonStyle: ButtonStyle {
             .frame(height: 36)
             .background(fill, in: .rect(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
+            .opacity(isEnabled ? 1 : 0.4)
             .contentShape(.rect)
     }
 }
