@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test
+        run: swift test
+        env:
+          SNAPSHOT_DIR: ${{ github.workspace }}/build/screenshots
+      - name: Build the app
+        run: scripts/build-app.sh
+      - name: Click through the app
+        run: scripts/smoke-test.sh build/screenshots
+      - name: Zip the app
+        run: ditto -c -k --keepParent "build/Dark Roast.app" build/DarkRoast.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DarkRoast
+          path: build/DarkRoast.zip
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
