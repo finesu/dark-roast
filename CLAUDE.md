@@ -26,7 +26,9 @@ open "build/Build/Products/Debug/Dark Roast.app"
 
 - `DarkRoast/DarkRoastApp.swift`: entry point and the window.
 - `DarkRoast/AppDelegate.swift`: the About window, what the red button and the Dock icon do, and stopping `caffeinate` on quit.
-- `DarkRoast/Brew.swift`: starts, stops and restarts `caffeinate`, and keeps the choices and the pane's log.
+- `DarkRoast/Brew.swift`: starts, stops and restarts `caffeinate`, and keeps the choices and the pane's log. Kill all is here too.
+- `DarkRoast/CaffeinateProcess.swift`: the list of running `caffeinate` processes. Only reads.
+- `DarkRoast/KillAllCard.swift`: the warning in place of the buttons, when Kill all would end other apps' processes too.
 - `DarkRoast/AboutView.swift`: what the About window shows.
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row and the button style.
@@ -37,7 +39,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/Hint.swift`: the line under the controls. Pure.
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
-- `DarkRoastTests/`: tests. `BrewTests` runs the real `caffeinate`, `ClickTests` sends real mouse events, `DockClickTests` uses the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` sends real mouse events, `DockClickTests` uses the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.
@@ -45,7 +47,9 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 ## Rules
 
 - Launch processes from `CaffeinateSettings.arguments`, never through a shell string. `shellLine` is only for showing and copying.
-- Stop only our own process, through its `Process` object. Never by name.
+- Stop only our own process, through its `Process` object. Never by name. Kill all is the one exception: it runs `killall caffeinate`, after a warning if other apps' processes would end too.
+- `killall` goes by the name a process was started under, not by its file. If another program uses the name `caffeinate`, Kill all refuses.
+- Tests never run the real `killall`: it would end every `caffeinate` on the Mac. Pass a stand-in to `Brew`.
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
 - `-d` and `pmset displaysleepnow` never appear together.
 - Commit no development team id and no `xcuserdata`.

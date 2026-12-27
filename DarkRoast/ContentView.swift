@@ -22,7 +22,7 @@ struct ContentView: View {
                     selection: $brew.settings.limit, theme: theme)
                 hint
             }
-            buttons
+            actions
             TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
@@ -90,6 +90,22 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
     }
 
+    /// The buttons, or the card in their place. What drops the second click of a double click stays the same view
+    /// for both, so a double click on Kill all can't press a button of the card.
+    private var actions: some View {
+        VStack(spacing: 0) {
+            if let processes = brew.killAllWarning {
+                KillAllCard(
+                    processes: processes, theme: theme, cancel: brew.cancelKillAll, confirm: brew.confirmKillAll)
+                    // Closing the window with the card open is a Cancel too.
+                    .onDisappear { brew.cancelKillAll() }
+            } else {
+                buttons
+            }
+        }
+        .background(SingleClicksOnly())
+    }
+
     private var buttons: some View {
         HStack(spacing: 8) {
             // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
@@ -103,13 +119,10 @@ struct ContentView: View {
             } else if brew.isRunning && brew.settings.display == .offNow {
                 secondButton("Display off") { brew.turnDisplayOff() }
             }
-            // Disabled until the app can do it, so it doesn't pretend to work.
-            Button("Kill all") {}
+            Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
-                .disabled(true)
-                .help("Not available yet")
+                .help("killall caffeinate")
         }
-        .background(SingleClicksOnly())
     }
 
     private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {

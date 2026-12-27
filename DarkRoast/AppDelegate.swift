@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The one SwiftUI calls.
     convenience override init() {
         self.init(brew: Brew(
-            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset")))
+            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
+            killall: URL(filePath: "/usr/bin/killall"), listProcesses: CaffeinateProcess.running))
     }
 
     static let mainWindowID = "main"

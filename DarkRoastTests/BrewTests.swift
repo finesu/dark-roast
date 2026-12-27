@@ -312,7 +312,10 @@ final class BrewTests: XCTestCase {
     // MARK: Helpers
 
     private func makeBrew(caffeinate: URL = caffeinate, pmset: URL? = nil, watchedPID: Int32 = getpid()) throws -> Brew {
-        let brew = Brew(caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), watchedPID: watchedPID)
+        // Kill all has its own tests.
+        let brew = Brew(
+            caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), killall: Self.missing, listProcesses: { [] },
+            watchedPID: watchedPID)
         brews.append(brew)
         return brew
     }

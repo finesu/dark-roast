@@ -91,6 +91,7 @@ struct BoxButtonStyle: ButtonStyle {
     let border: Color
     let isWide: Bool
     var isBold = false
+    var height = 36.0
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -99,7 +100,7 @@ struct BoxButtonStyle: ButtonStyle {
             .foregroundStyle(text)
             .padding(.horizontal, 14)
             .frame(maxWidth: isWide ? .infinity : nil)
-            .frame(height: 36)
+            .frame(height: height)
             .background(fill, in: .rect(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
             .opacity(isEnabled ? 1 : 0.4)
@@ -121,6 +122,9 @@ struct SingleClicksOnly: NSViewRepresentable {
         /// Whether the latest press was dropped. Its release goes the same way, wherever it lands: a button that got
         /// the press but not the release stays pressed, and the next click does nothing.
         private var dropsPress = false
+        /// Whether the latest first click was in here. The buttons can make this area smaller, and then
+        /// the second click lands on what has moved into their place.
+        private var firstClickWasInside = false
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -130,8 +134,10 @@ struct SingleClicksOnly: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
                 guard let self else { return event }
                 if event.type == .leftMouseDown {
-                    self.dropsPress = event.clickCount > 1 && event.window == self.window
+                    let isInside = event.window == self.window
                         && self.bounds.contains(self.convert(event.locationInWindow, from: nil))
+                    if event.clickCount == 1 { self.firstClickWasInside = isInside }
+                    self.dropsPress = event.clickCount > 1 && (isInside || self.firstClickWasInside)
                 }
                 return self.dropsPress ? nil : event
             }
