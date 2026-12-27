@@ -13,7 +13,7 @@ struct AboutView: View {
             Text("Dark Roast")
                 .font(.system(size: 26, weight: .medium, design: .serif))
                 .accessibilityAddTraits(.isHeader)
-                .lineHeight(37.7, natural: 31)
+                .lineHeight(31.2, natural: 31)
                 .padding(.top, 16)
                 .padding(.bottom, 2)
             Text("Version \(version)")
