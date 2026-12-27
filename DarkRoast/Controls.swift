@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// One of the three flag tiles: `-i`, `-m`, `-s`.
@@ -83,22 +84,57 @@ struct SegmentedRow<Value: Hashable>: View {
     }
 }
 
-/// The filled "Start" and the outlined "Kill all".
+/// The buttons in the row: the filled Start and Stop, the tinted Restart and Display off, the outlined Kill all.
 struct BoxButtonStyle: ButtonStyle {
     let fill: Color
     let text: Color
     let border: Color
     let isWide: Bool
+    var isBold = false
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: isWide ? .semibold : .regular))
+            .font(.system(size: 13, weight: isBold ? .semibold : .regular))
             .foregroundStyle(text)
             .padding(.horizontal, 14)
             .frame(maxWidth: isWide ? .infinity : nil)
             .frame(height: 36)
             .background(fill, in: .rect(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
+            .opacity(isEnabled ? 1 : 0.4)
             .contentShape(.rect)
+    }
+}
+
+/// Lets only the first click of a double click through to the buttons in front of it. They change after a click,
+/// so the second one would land on another button: on Stop right after Start.
+///
+/// It stops the mouse events themselves. The buttons' actions don't look at the click count,
+/// because the keyboard and VoiceOver press them too, without a mouse event.
+struct SingleClicksOnly: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Area() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Area: NSView {
+        private var monitor: Any?
+        /// Whether the latest press was dropped. Its release goes the same way, wherever it lands: a button that got
+        /// the press but not the release stays pressed, and the next click does nothing.
+        private var dropsPress = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+                guard let self else { return event }
+                if event.type == .leftMouseDown {
+                    self.dropsPress = event.clickCount > 1 && event.window == self.window
+                        && self.bounds.contains(self.convert(event.locationInWindow, from: nil))
+                }
+                return self.dropsPress ? nil : event
+            }
+        }
     }
 }

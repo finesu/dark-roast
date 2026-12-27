@@ -1,8 +1,10 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Bindable var brew: Brew
     let power: PowerSource
-    @State private var settings = CaffeinateSettings()
+    /// Tests pass their own, so they never touch the user's clipboard.
+    var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
 
     private var theme: Theme { .of(colorScheme) }
@@ -14,14 +16,14 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SegmentedRow(
                     name: "Display", options: [(.offNow, "Off now"), (.keepOn, "Keep on"), (.auto, "Auto")],
-                    selection: $settings.display, theme: theme)
+                    selection: $brew.settings.display, theme: theme)
                 SegmentedRow(
                     name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h"), (.eightHours, "8 h")],
-                    selection: $settings.limit, theme: theme)
+                    selection: $brew.settings.limit, theme: theme)
                 hint
             }
             buttons
-            TerminalPane(command: settings.shellLine, theme: theme)
+            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
         .frame(width: 340)
@@ -35,14 +37,26 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            MugView()
+            MugView(isHot: brew.isRunning, steam: theme.steam)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Ready to brew")
+                Text(brew.isRunning ? "Wide awake" : "Ready to brew")
                     .font(.system(size: 24, weight: .medium, design: .serif))
                     .accessibilityAddTraits(.isHeader)
-                Text("Your Mac can sleep as usual")
+                summary
                     .foregroundStyle(theme.muted)
+                    .monospacedDigit()
             }
+        }
+    }
+
+    @ViewBuilder private var summary: some View {
+        if let run = brew.run {
+            // Redraws only this text, once a second, and only while the window is open.
+            TimelineView(.periodic(from: run.startedAt, by: 1)) { timeline in
+                Text(run.summary(at: timeline.date))
+            }
+        } else {
+            Text("Your Mac can sleep as usual")
         }
     }
 
@@ -50,35 +64,62 @@ struct ContentView: View {
         HStack(spacing: 8) {
             FlagTile(
                 flag: "-i", label: "Idle sleep", tooltip: "Prevent the system from idle sleeping",
-                isOn: $settings.idleSleep, theme: theme)
+                isOn: $brew.settings.idleSleep, theme: theme)
             FlagTile(
                 flag: "-m", label: "Disk sleep", tooltip: "Prevent the disk from idle sleeping",
-                isOn: $settings.diskSleep, theme: theme)
+                isOn: $brew.settings.diskSleep, theme: theme)
             FlagTile(
                 flag: "-s", label: "Sleep on AC", tooltip: "Prevent system sleep. Works only on AC power",
-                isOn: $settings.systemSleep, theme: theme)
+                isOn: $brew.settings.systemSleep, theme: theme)
         }
     }
 
     private var hint: some View {
-        Text(settings.hint(onBattery: power.isOnBattery))
-            .font(.system(size: 12))
-            .lineSpacing(2)
-            .foregroundStyle(theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
-            // Room for two lines, so the window doesn't jump when the hint changes.
-            .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(brew.settings.hint(
+                onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart))
+            if Lid.exists {
+                Text("For here, not to go. Keep the lid open.")
+                    .foregroundStyle(brew.isRunning ? theme.text : theme.muted)
+                    .help("Closing it usually puts your Mac to sleep")
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(theme.muted)
+        // Room for two lines, so the window has the same height on Macs without a lid.
+        .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
     }
 
-    // Disabled until the app can start and stop caffeinate, so nothing pretends to work.
     private var buttons: some View {
         HStack(spacing: 8) {
-            Button("Start") {}
-                .buttonStyle(BoxButtonStyle(fill: theme.button, text: theme.buttonText, border: .clear, isWide: true))
+            // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
+            if brew.isRunning {
+                mainButton("Stop") { brew.stop() }
+            } else {
+                mainButton("Start") { brew.start() }
+            }
+            if brew.needsRestart {
+                secondButton("Restart") { brew.restart() }
+            } else if brew.isRunning && brew.settings.display == .offNow {
+                secondButton("Display off") { brew.turnDisplayOff() }
+            }
+            // Disabled until the app can do it, so it doesn't pretend to work.
             Button("Kill all") {}
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
+                .disabled(true)
+                .help("Not available yet")
         }
-        .disabled(true)
-        .help("Not available yet")
+        .background(SingleClicksOnly())
+    }
+
+    private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(label, action: action)
+            .buttonStyle(BoxButtonStyle(
+                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true))
+    }
+
+    private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
+        Button(label, action: action)
+            .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true))
     }
 }

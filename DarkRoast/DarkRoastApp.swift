@@ -8,7 +8,7 @@ struct DarkRoastApp: App {
 
     var body: some Scene {
         Window("Dark Roast", id: "main") {
-            ContentView(power: power)
+            ContentView(brew: appDelegate.brew, power: power)
                 .onAppear { appDelegate.openMainWindow = { openWindow(id: "main") } }
         }
         .windowResizability(.contentSize)

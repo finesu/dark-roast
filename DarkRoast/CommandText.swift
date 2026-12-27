@@ -4,8 +4,9 @@ import SwiftUI
 /// The command in the terminal pane, between a `$` and a block cursor.
 ///
 /// The text is only the command. The `$` and the cursor are drawn around it, so they can't be
-/// selected, and a mouse copy gives the same as "Copy command". SwiftUI's `Text` can't do this:
-/// it has no indent for the first line, and everything inside it gets copied.
+/// selected or copied. A mouse copy gives the text as shown, so with `-w`, which "Copy command"
+/// leaves out. SwiftUI's `Text` can't do this: it has no indent for the first line, and everything
+/// inside it gets copied.
 struct CommandText: NSViewRepresentable {
     let command: String
 
@@ -40,8 +41,10 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
         view.isEditable = false
         view.isRichText = false
         view.drawsBackground = false
-        // Only a background: by default AppKit also turns the selected letters white.
-        view.selectedTextAttributes = [.backgroundColor: NSColor.selectedTextBackgroundColor]
+        // The system's own pair, made to be read together: the command's gray is too close to the background.
+        view.selectedTextAttributes = [
+            .backgroundColor: NSColor.selectedTextBackgroundColor, .foregroundColor: NSColor.selectedTextColor,
+        ]
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
         view.layoutManager?.delegate = view
@@ -86,7 +89,7 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        if let first = baseline(ofGlyph: 0) {
+        if let first = string.isEmpty ? emptyBaseline : baseline(ofGlyph: 0) {
             Self.prompt.draw(at: CGPoint(x: 0, y: first - Self.commandFont.ascender))
         }
         if let cursorRect {
@@ -105,6 +108,9 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
     private var cursorRect: CGRect? {
         guard let layoutManager, let textContainer else { return nil }
         let last = layoutManager.numberOfGlyphs - 1
+        if last < 0 {
+            return cursorRect(x: Self.prompt.size().width, baseline: emptyBaseline)
+        }
         guard var baseline = baseline(ofGlyph: last) else { return nil }
         var x = layoutManager.boundingRect(
             forGlyphRange: NSRange(location: last, length: 1), in: textContainer).maxX
@@ -112,7 +118,16 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
             x = 0
             baseline += layoutManager.defaultLineHeight(for: Self.commandFont) + Self.lineSpacing + Self.cursorLineShift
         }
-        return CGRect(
+        return cursorRect(x: x, baseline: baseline)
+    }
+
+    /// Where the letters would stand if there were any.
+    private var emptyBaseline: CGFloat {
+        (layoutManager?.defaultBaselineOffset(for: Self.commandFont) ?? 0) + Self.cursorLineShift
+    }
+
+    private func cursorRect(x: CGFloat, baseline: CGFloat) -> CGRect {
+        CGRect(
             x: x + Self.cursorGap, y: baseline + Self.cursorDrop - Self.cursorSize.height,
             width: Self.cursorSize.width, height: Self.cursorSize.height)
     }
