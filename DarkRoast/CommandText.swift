@@ -4,8 +4,9 @@ import SwiftUI
 /// The command in the terminal pane, between a `$` and a block cursor.
 ///
 /// The text is only the command. The `$` and the cursor are drawn around it, so they can't be
-/// selected, and a mouse copy gives the same as "Copy command". SwiftUI's `Text` can't do this:
-/// it has no indent for the first line, and everything inside it gets copied.
+/// selected or copied. A mouse copy gives the text as shown, so with `-w`, which "Copy command"
+/// leaves out. SwiftUI's `Text` can't do this: it has no indent for the first line, and everything
+/// inside it gets copied.
 struct CommandText: NSViewRepresentable {
     let command: String
 
