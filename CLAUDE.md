@@ -37,7 +37,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/Hint.swift`: the line under the controls. Pure.
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
-- `DarkRoastTests/`: tests. `BrewTests` runs the real `caffeinate`, `ClickTests` sends real mouse events.
+- `DarkRoastTests/`: tests. `BrewTests` runs the real `caffeinate`, `ClickTests` sends real mouse events, `DockClickTests` uses the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.
