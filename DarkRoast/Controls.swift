@@ -118,6 +118,9 @@ struct SingleClicksOnly: NSViewRepresentable {
 
     private final class Area: NSView {
         private var monitor: Any?
+        /// Whether the latest press was dropped. Its release goes the same way, wherever it lands: a button that got
+        /// the press but not the release stays pressed, and the next click does nothing.
+        private var dropsPress = false
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -125,10 +128,12 @@ struct SingleClicksOnly: NSViewRepresentable {
             monitor = nil
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
-                guard let self, event.window == self.window, event.clickCount > 1,
-                      self.bounds.contains(self.convert(event.locationInWindow, from: nil))
-                else { return event }
-                return nil
+                guard let self else { return event }
+                if event.type == .leftMouseDown {
+                    self.dropsPress = event.clickCount > 1 && event.window == self.window
+                        && self.bounds.contains(self.convert(event.locationInWindow, from: nil))
+                }
+                return self.dropsPress ? nil : event
             }
         }
     }

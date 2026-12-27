@@ -108,6 +108,33 @@ final class ClickTests: XCTestCase {
         try await hold(right) { self.brew.settings.diskSleep = true }
     }
 
+    // MARK: A double click that ends on another button
+
+    func testStartWorksAfterADoubleClickDraggedOntoIt() async throws {
+        try await doubleClick(tile, releasedAt: left)
+        XCTAssertFalse(brew.isRunning)
+        try await click(left)
+        XCTAssertTrue(brew.isRunning)
+    }
+
+    func testStopWorksAfterADoubleClickDraggedOntoIt() async throws {
+        brew.start()
+        try await pause()
+        try await doubleClick(tile, releasedAt: left)
+        XCTAssertTrue(brew.isRunning)
+        try await click(left)
+        XCTAssertFalse(brew.isRunning)
+    }
+
+    /// The other way round: the second press is on Start, which has become Stop, and the release is on the tile.
+    func testTileWorksAfterADoubleClickDraggedOntoIt() async throws {
+        try await doubleClick(left, releasedAt: tile)
+        XCTAssertTrue(brew.isRunning)
+        let idleSleep = brew.settings.idleSleep
+        try await click(tile)
+        XCTAssertNotEqual(brew.settings.idleSleep, idleSleep)
+    }
+
     // MARK: Copy
 
     func testCopyButtonCopiesTheCommandWithoutTheWatchedPID() async throws {
@@ -152,11 +179,16 @@ final class ClickTests: XCTestCase {
         XCTAssertEqual(brew.log, before)
     }
 
-    private func doubleClick(_ point: CGPoint) async throws {
-        for count in 1...2 {
-            try await send(.leftMouseDown, at: point, clickCount: count)
-            try await send(.leftMouseUp, at: point, clickCount: count)
-        }
+    private func click(_ point: CGPoint) async throws {
+        try await send(.leftMouseDown, at: point)
+        try await send(.leftMouseUp, at: point)
+    }
+
+    /// `end` is where the second press is released, if not where it began.
+    private func doubleClick(_ point: CGPoint, releasedAt end: CGPoint? = nil) async throws {
+        try await click(point)
+        try await send(.leftMouseDown, at: point, clickCount: 2)
+        try await send(.leftMouseUp, at: end ?? point, clickCount: 2)
     }
 
     private func send(_ type: NSEvent.EventType, at point: CGPoint, clickCount: Int = 1) async throws {
