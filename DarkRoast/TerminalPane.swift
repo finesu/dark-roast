@@ -55,7 +55,7 @@ struct TerminalPane: View {
                         .font(.system(size: 11.5, design: .monospaced))
                         .foregroundStyle(line.isCommand ? Theme.ivory : Theme.terminalHeader)
                         .lineSpacing(4)
-                        .padding(.vertical, 2)
+                        .padding(.bottom, 4)
                 }
                 CommandText(command: nextCommand)
             }
