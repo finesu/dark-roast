@@ -9,6 +9,7 @@ struct TerminalPane: View {
     /// The command for the current choices, also while it runs. It has no `-w`.
     let copyText: String
     let theme: Theme
+    let pasteboard: NSPasteboard
     @State private var isOpen = true
     @State private var showsCopied = false
     /// Hides "Copied" after 1.6 seconds, also while the window is closed.
@@ -70,8 +71,8 @@ struct TerminalPane: View {
     }
 
     private func copy() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(copyText, forType: .string)
+        pasteboard.clearContents()
+        pasteboard.setString(copyText, forType: .string)
         showsCopied = true
         hidingCopied?.cancel()
         hidingCopied = Task {

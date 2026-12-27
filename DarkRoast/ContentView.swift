@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var brew: Brew
     let power: PowerSource
+    /// Tests pass their own, so they never touch the user's clipboard.
+    var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
 
     private var theme: Theme { .of(colorScheme) }
@@ -21,7 +23,7 @@ struct ContentView: View {
                 hint
             }
             buttons
-            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme)
+            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
         .frame(width: 340)

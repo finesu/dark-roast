@@ -14,17 +14,20 @@ final class ClickTests: XCTestCase {
     /// The -i tile. A double click there turns it off and on again.
     private let tile = CGPoint(x: 60, y: 100)
 
+    private let copy = CGPoint(x: 268, y: 330)
 
     private var brew: Brew!
+    private var pasteboard: NSPasteboard!
     private var window: NSWindow!
 
     override func setUp() async throws {
         brew = Brew(caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"))
+        pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = "Click test"
-        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource()))
+        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard))
         window.orderBack(nil)
         try await pause()
     }
@@ -32,6 +35,7 @@ final class ClickTests: XCTestCase {
     override func tearDown() async throws {
         brew.stopBeforeQuit()
         window.close()
+        pasteboard.releaseGlobally()
     }
 
     // MARK: Double clicks
@@ -102,6 +106,19 @@ final class ClickTests: XCTestCase {
         brew.settings.diskSleep = false
         try await pause()
         try await hold(right) { self.brew.settings.diskSleep = true }
+    }
+
+    // MARK: Copy
+
+    func testCopyButtonCopiesTheCommandWithoutTheWatchedPID() async throws {
+        for command in ["caffeinate -ims & pmset displaysleepnow", "caffeinate -dims &"] {
+            try await send(.leftMouseDown, at: copy)
+            try await send(.leftMouseUp, at: copy)
+            XCTAssertEqual(pasteboard.string(forType: .string), command)
+            brew.start()
+            brew.settings.display = .keepOn
+            try await pause()
+        }
     }
 
     // MARK: Accessibility
