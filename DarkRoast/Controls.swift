@@ -1,0 +1,104 @@
+import SwiftUI
+
+/// One of the three flag tiles: `-i`, `-m`, `-s`.
+struct FlagTile: View {
+    let flag: String
+    let label: String
+    let tooltip: String
+    @Binding var isOn: Bool
+    let theme: Theme
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(flag).font(.system(size: 15, weight: .semibold, design: .monospaced))
+                    Spacer(minLength: 0)
+                    Circle()
+                        .strokeBorder(isOn ? theme.accent : theme.off, lineWidth: isOn ? 4 : 1.5)
+                        .frame(width: 14, height: 14)
+                }
+                Text(label)
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.muted)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(isOn ? theme.tint : .clear, in: .rect(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(isOn ? theme.accent : theme.line) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(tooltip)
+        .accessibilityLabel("\(flag), \(label)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// A label and a track with equal segments, one of them selected.
+struct SegmentedRow<Value: Hashable>: View {
+    let name: String
+    let options: [(value: Value, label: String)]
+    @Binding var selection: Value
+    let theme: Theme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(name)
+                .font(.system(size: 12))
+                .foregroundStyle(theme.muted)
+                .frame(width: 50, alignment: .leading)
+                .accessibilityHidden(true)
+            HStack(spacing: 0) {
+                ForEach(options, id: \.value) { option in
+                    segment(option.label, value: option.value)
+                }
+            }
+            .padding(2)
+            .background(theme.track, in: .rect(cornerRadius: 9))
+        }
+    }
+
+    private func segment(_ label: String, value: Value) -> some View {
+        let isSelected = selection == value
+        return Button { selection = value } label: {
+            Text(label)
+                .font(.system(size: 12))
+                .foregroundStyle(isSelected ? theme.text : theme.muted)
+                .frame(maxWidth: .infinity)
+                .frame(height: 28)
+                .background {
+                    if isSelected {
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(theme.selected)
+                            .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+                    }
+                }
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(name): \(label)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// The filled "Start" and the outlined "Kill all".
+struct BoxButtonStyle: ButtonStyle {
+    let fill: Color
+    let text: Color
+    let border: Color
+    let isWide: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: isWide ? .semibold : .regular))
+            .foregroundStyle(text)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: isWide ? .infinity : nil)
+            .frame(height: 36)
+            .background(fill, in: .rect(cornerRadius: 9))
+            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
+            .contentShape(.rect)
+    }
+}
