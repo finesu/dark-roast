@@ -1,0 +1,73 @@
+import XCTest
+@testable import DarkRoast
+
+final class CaffeinateSettingsTests: XCTestCase {
+    // The expected values are written out by hand, so a mistake in the code can't repeat itself here.
+
+    /// `plain` is expected in Off now and Auto, `keepOn` in Keep on.
+    private let flagTable: [(i: Bool, m: Bool, s: Bool, plain: String?, keepOn: String)] = [
+        (false, false, false, nil,    "-d"),
+        (true,  false, false, "-i",   "-di"),
+        (false, true,  false, "-m",   "-dm"),
+        (false, false, true,  "-s",   "-ds"),
+        (true,  true,  false, "-im",  "-dim"),
+        (true,  false, true,  "-is",  "-dis"),
+        (false, true,  true,  "-ms",  "-dms"),
+        (true,  true,  true,  "-ims", "-dims"),
+    ]
+
+    private let limitTable: [(limit: TimeLimit, arguments: [String], text: String)] = [
+        (.none,       [],              ""),
+        (.oneHour,    ["-t", "3600"],  " -t 3600"),
+        (.fourHours,  ["-t", "14400"], " -t 14400"),
+        (.eightHours, ["-t", "28800"], " -t 28800"),
+    ]
+
+    private let displayTable: [(mode: DisplayMode, ending: String)] = [
+        (.offNow, " & pmset displaysleepnow"),
+        (.keepOn, " &"),
+        (.auto,   " &"),
+    ]
+
+    func testAll96Combinations() {
+        var checked = 0
+        for row in flagTable {
+            for display in displayTable {
+                for limit in limitTable {
+                    let settings = CaffeinateSettings(
+                        idleSleep: row.i, diskSleep: row.m, systemSleep: row.s,
+                        display: display.mode, limit: limit.limit)
+                    let flags = display.mode == .keepOn ? row.keepOn : row.plain
+
+                    XCTAssertEqual(
+                        settings.arguments, (flags.map { [$0] } ?? []) + limit.arguments, "\(settings)")
+                    XCTAssertEqual(
+                        settings.shellLine,
+                        "caffeinate" + (flags.map { " " + $0 } ?? "") + limit.text + display.ending,
+                        "\(settings)")
+                    checked += 1
+                }
+            }
+        }
+        XCTAssertEqual(checked, 96)
+    }
+
+    /// Fails when a new case is added without a row in the tables above.
+    func testTablesCoverEveryChoice() {
+        XCTAssertEqual(displayTable.map(\.mode), DisplayMode.allCases)
+        XCTAssertEqual(limitTable.map(\.limit), TimeLimit.allCases)
+        XCTAssertEqual(Set(flagTable.map { [$0.i, $0.m, $0.s] }).count, 8)
+    }
+
+    // Whole lines, exactly as the user sees them.
+    func testCompleteLines() {
+        XCTAssertEqual(CaffeinateSettings().shellLine, "caffeinate -ims & pmset displaysleepnow")
+        XCTAssertEqual(CaffeinateSettings(display: .keepOn).shellLine, "caffeinate -dims &")
+        XCTAssertEqual(
+            CaffeinateSettings(diskSleep: false, systemSleep: false, display: .auto, limit: .fourHours).shellLine,
+            "caffeinate -i -t 14400 &")
+        XCTAssertEqual(
+            CaffeinateSettings(idleSleep: false, diskSleep: false, systemSleep: false, display: .auto).shellLine,
+            "caffeinate &")
+    }
+}

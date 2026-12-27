@@ -1,0 +1,27 @@
+name: CI
+
+# macOS runners are slow, so drafts are skipped: the job runs when a PR is marked ready,
+# and then on every push to it.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Show versions
+        run: sw_vers && xcodebuild -version
+      - name: Build
+        run: xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build build
+      - name: Test
+        run: xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build test
