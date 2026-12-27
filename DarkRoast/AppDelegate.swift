@@ -4,6 +4,19 @@ import SwiftUI
 /// The parts of the app's behavior that SwiftUI has no setting for on macOS 14.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Kept here and not in the window, because it has to be stopped on quit even when the window is closed.
+    let brew: Brew
+
+    init(brew: Brew) {
+        self.brew = brew
+    }
+
+    /// The one SwiftUI calls.
+    convenience override init() {
+        self.init(brew: Brew(
+            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset")))
+    }
+
     /// Set when the main window first appears. Only SwiftUI can open its own windows.
     var openMainWindow: (() -> Void)?
 
@@ -29,6 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showAbout() {
         aboutWindow.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        brew.stopBeforeQuit()
     }
 
     /// The red button closes the window and nothing else. The app stays in the Dock.

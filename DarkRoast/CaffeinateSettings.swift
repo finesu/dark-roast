@@ -35,9 +35,12 @@ struct CaffeinateSettings: Equatable {
         return result
     }
 
+    /// The `caffeinate` part alone. Only for showing.
+    var caffeinateLine: String { (["caffeinate"] + arguments).joined(separator: " ") }
+
     /// The line you would type in Terminal to get the same result. Only for showing and copying.
     var shellLine: String {
-        let command = (["caffeinate"] + arguments).joined(separator: " ") + " &"
+        let command = caffeinateLine + " &"
         return display == .offNow ? command + " pmset displaysleepnow" : command
     }
 }
