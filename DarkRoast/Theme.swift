@@ -3,7 +3,7 @@ import SwiftUI
 /// Colors from the design, for the light and the dark appearance.
 struct Theme {
     let background, text, muted, line, track, selected, tint, accent: Color
-    let button, buttonText, terminal, off: Color
+    let button, buttonText, terminal, off, link: Color
 
     // The same in both appearances.
     static let clay = Color(hex: 0xD97757)
@@ -16,13 +16,15 @@ struct Theme {
         background: ivory, text: Color(hex: 0x141413), muted: Color(hex: 0x5E5D59),
         line: Color(hex: 0x1F1E1D, opacity: 0.3), track: Color(hex: 0xE8E6DC), selected: .white,
         tint: Color(hex: 0xD97757, opacity: 0.14), accent: Color(hex: 0xC6613F),
-        button: Color(hex: 0x141413), buttonText: ivory, terminal: Color(hex: 0x1F1E1D), off: Color(hex: 0xB0AEA5))
+        button: Color(hex: 0x141413), buttonText: ivory, terminal: Color(hex: 0x1F1E1D), off: Color(hex: 0xB0AEA5),
+        link: Color(hex: 0xA84A2A))
 
     static let dark = Theme(
         background: Color(hex: 0x262624), text: ivory, muted: Color(hex: 0xB0AEA5),
         line: Color(hex: 0xFAF9F5, opacity: 0.22), track: Color(hex: 0x1A1918), selected: Color(hex: 0x4D4C48),
         tint: Color(hex: 0xD97757, opacity: 0.2), accent: clay,
-        button: ivory, buttonText: Color(hex: 0x141413), terminal: Color(hex: 0x141413), off: Color(hex: 0x5E5D59))
+        button: ivory, buttonText: Color(hex: 0x141413), terminal: Color(hex: 0x141413), off: Color(hex: 0x5E5D59),
+        link: Color(hex: 0xE8957A))
 
     static func of(_ scheme: ColorScheme) -> Theme { scheme == .dark ? dark : light }
 }

@@ -16,7 +16,7 @@ struct ContentView: View {
                     name: "Display", options: [(.offNow, "Off now"), (.keepOn, "Keep on"), (.auto, "Auto")],
                     selection: $settings.display, theme: theme)
                 SegmentedRow(
-                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fourHours, "4 h"), (.eightHours, "8 h")],
+                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h"), (.eightHours, "8 h")],
                     selection: $settings.limit, theme: theme)
                 hint
             }

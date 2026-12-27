@@ -19,7 +19,7 @@ final class CaffeinateSettingsTests: XCTestCase {
     private let limitTable: [(limit: TimeLimit, arguments: [String], text: String)] = [
         (.none,       [],              ""),
         (.oneHour,    ["-t", "3600"],  " -t 3600"),
-        (.fourHours,  ["-t", "14400"], " -t 14400"),
+        (.fiveHours,  ["-t", "18000"], " -t 18000"),
         (.eightHours, ["-t", "28800"], " -t 28800"),
     ]
 
@@ -64,8 +64,8 @@ final class CaffeinateSettingsTests: XCTestCase {
         XCTAssertEqual(CaffeinateSettings().shellLine, "caffeinate -ims & pmset displaysleepnow")
         XCTAssertEqual(CaffeinateSettings(display: .keepOn).shellLine, "caffeinate -dims &")
         XCTAssertEqual(
-            CaffeinateSettings(diskSleep: false, systemSleep: false, display: .auto, limit: .fourHours).shellLine,
-            "caffeinate -i -t 14400 &")
+            CaffeinateSettings(diskSleep: false, systemSleep: false, display: .auto, limit: .fiveHours).shellLine,
+            "caffeinate -i -t 18000 &")
         XCTAssertEqual(
             CaffeinateSettings(idleSleep: false, diskSleep: false, systemSleep: false, display: .auto).shellLine,
             "caffeinate &")

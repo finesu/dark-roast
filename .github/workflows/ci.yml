@@ -24,4 +24,10 @@ jobs:
       - name: Build
         run: xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build build
       - name: Test
-        run: xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build test
+        run: xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build -resultBundlePath build/Tests.xcresult test
+      # xcodebuild reports success even when it found no tests, so the number is checked separately.
+      - name: Check that tests ran
+        run: |
+          passed=$(xcrun xcresulttool get test-results summary --path build/Tests.xcresult | jq '.passedTests')
+          echo "Passed tests: $passed"
+          test "$passed" -gt 0
