@@ -21,14 +21,16 @@ struct ContentView: View {
                 hint
             }
             buttons
-            Text(settings.shellLine)
-                .font(.system(size: 11.5, design: .monospaced))
+            TerminalPane(command: settings.shellLine, theme: theme)
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
         .frame(width: 340)
         .font(.system(size: 13))
         .foregroundStyle(theme.text)
         .background(theme.background)
+        // The title bar gets the same color as the content.
+        .toolbarBackground(theme.background, for: .windowToolbar)
+        .toolbarBackground(.visible, for: .windowToolbar)
     }
 
     private var header: some View {
