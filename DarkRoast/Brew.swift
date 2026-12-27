@@ -41,29 +41,43 @@ final class Brew {
 
     private let caffeinate: URL
     private let pmset: URL
+    private let watchedPID: Int32
     private var nextLineID = 0
 
     /// The paths have no default values, so a test can't turn the display off by accident.
-    init(caffeinate: URL, pmset: URL) {
+    /// `caffeinate` watches this app, so it ends by itself when the app crashes or is force-quit.
+    init(caffeinate: URL, pmset: URL, watchedPID: Int32 = ProcessInfo.processInfo.processIdentifier) {
         self.caffeinate = caffeinate
         self.pmset = pmset
+        self.watchedPID = watchedPID
     }
 
     var isRunning: Bool { run != nil }
 
+    /// The user's choices plus `-w`: what really runs.
+    private var settingsToRun: CaffeinateSettings {
+        var result = settings
+        result.watchedPID = watchedPID
+        return result
+    }
+
     /// Only `caffeinate` itself is compared. Turning the display off is a one-time action, not a setting of the process.
     var needsRestart: Bool {
         guard let run else { return false }
-        return run.settings.arguments != settings.arguments
+        return run.settings.arguments != settingsToRun.arguments
     }
 
     /// The command the next click runs. Empty when it already runs.
     var nextCommand: String {
-        isRunning && !needsRestart ? "" : settings.shellLine
+        isRunning && !needsRestart ? "" : settingsToRun.shellLine
     }
+
+    /// Without `-w`: pasted into Terminal, it would end that command together with this app.
+    var commandToCopy: String { settings.shellLine }
 
     func start() {
         guard run == nil else { return }
+        let settings = settingsToRun
         printCommand(settings.shellLine)
 
         let id = UUID()
@@ -108,7 +122,7 @@ final class Brew {
         runDisplaySleep()
     }
 
-    /// Without this, `caffeinate` would keep the Mac awake with no app left to stop it.
+    /// `-w` would end it too. This does it at once and doesn't depend on that.
     func stopBeforeQuit() {
         if let run { end(run) }
     }

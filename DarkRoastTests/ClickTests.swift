@@ -25,7 +25,7 @@ final class ClickTests: XCTestCase {
         try await doubleClick(onStart, in: window)
         let pid = try XCTUnwrap(brew.run?.pid, "The first click has to start it")
         // No second start, no Stop and no Display off.
-        XCTAssertEqual(brew.log.map(\.text), ["$ caffeinate -ims & pmset displaysleepnow", "[1] \(pid)"])
+        XCTAssertEqual(brew.log.map(\.text), ["$ caffeinate -ims -w \(getpid()) & pmset displaysleepnow", "[1] \(pid)"])
 
         try await doubleClick(onStop, in: window)
         XCTAssertFalse(brew.isRunning)

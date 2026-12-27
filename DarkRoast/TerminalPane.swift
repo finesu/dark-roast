@@ -6,7 +6,7 @@ struct TerminalPane: View {
     let log: [Brew.Line]
     /// Empty while it runs: then only the cursor waits after the `$`.
     let nextCommand: String
-    /// Always the command for the current choices, also while it runs.
+    /// The command for the current choices, also while it runs. It has no `-w`.
     let copyText: String
     let theme: Theme
     @State private var isOpen = true
@@ -40,6 +40,7 @@ struct TerminalPane: View {
             Button(action: copy) {
                 Text(showsCopied ? "Copied" : "Copy command").headerButton()
             }
+            .help("Copies the command without -w, which ties it to this app")
         }
         .buttonStyle(.plain)
         .font(.system(size: 12))

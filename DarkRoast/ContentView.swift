@@ -21,7 +21,7 @@ struct ContentView: View {
                 hint
             }
             buttons
-            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.settings.shellLine, theme: theme)
+            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme)
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
         .frame(width: 340)

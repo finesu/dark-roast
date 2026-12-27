@@ -19,6 +19,8 @@ struct CaffeinateSettings: Equatable {
     var systemSleep = true
     var display = DisplayMode.offNow
     var limit = TimeLimit.none
+    /// `caffeinate` ends together with this process. Not a choice of the user: `Brew` sets it for what it runs.
+    var watchedPID: Int32?
 
     /// Arguments for `caffeinate`, one per element. A process is launched from this array,
     /// never from the text below, so no shell has to parse it.
@@ -32,6 +34,7 @@ struct CaffeinateSettings: Equatable {
         var result: [String] = []
         if !flags.isEmpty { result.append("-" + flags) }
         if limit != .none { result += ["-t", String(limit.rawValue)] }
+        if let watchedPID { result += ["-w", String(watchedPID)] }
         return result
     }
 

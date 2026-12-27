@@ -8,6 +8,8 @@ import XCTest
 final class BrewTests: XCTestCase {
     private var folder: URL!
     private var brews: [Brew] = []
+    /// The tests run inside the app, so its PID is the one `caffeinate` watches.
+    private let watch = " -w \(ProcessInfo.processInfo.processIdentifier)"
 
     private static let caffeinate = URL(filePath: "/usr/bin/caffeinate")
     private static let missing = URL(filePath: "/nonexistent/program")
@@ -34,8 +36,8 @@ final class BrewTests: XCTestCase {
         brew.start()
 
         let pid = try XCTUnwrap(brew.run?.pid)
-        XCTAssertEqual(texts(brew), ["$ caffeinate -dims &", "[1] \(pid)"])
-        XCTAssertEqual(try output("/bin/ps", "-o", "args=", "-p", "\(pid)"), "/usr/bin/caffeinate -dims")
+        XCTAssertEqual(texts(brew), ["$ caffeinate -dims\(watch) &", "[1] \(pid)"])
+        XCTAssertEqual(try output("/bin/ps", "-o", "args=", "-p", "\(pid)"), "/usr/bin/caffeinate -dims\(watch)")
         let names = ["PreventUserIdleDisplaySleep", "PreventUserIdleSystemSleep", "PreventDiskIdle", "PreventSystemSleep"]
         await wait("all assertions") {
             let held = self.assertions(of: pid)
@@ -109,8 +111,8 @@ final class BrewTests: XCTestCase {
         XCTAssertFalse(isAlive(pid))
         XCTAssertEqual(assertions(of: pid), "")
         XCTAssertTrue(stranger.isRunning)
-        XCTAssertEqual(texts(brew).suffix(2), ["$ kill \(pid)", "[1]  + terminated caffeinate -ims"])
-        XCTAssertEqual(brew.nextCommand, "caffeinate -ims & pmset displaysleepnow")
+        XCTAssertEqual(texts(brew).suffix(2), ["$ kill \(pid)", "[1]  + terminated caffeinate -ims\(watch)"])
+        XCTAssertEqual(brew.nextCommand, "caffeinate -ims\(watch) & pmset displaysleepnow")
     }
 
     func testStopWhenStoppedDoesNothing() throws {
@@ -132,7 +134,7 @@ final class BrewTests: XCTestCase {
         XCTAssertTrue(brew.isRunning)
         brew.stop()
         await wait("stopped") { !brew.isRunning }
-        XCTAssertEqual(texts(brew).last, "[1]  + done       caffeinate -ims")
+        XCTAssertEqual(texts(brew).last, "[1]  + done       caffeinate -ims\(watch)")
     }
 
     /// `caffeinate -t` exits with 0 when the time is over. The shortest limit is an hour, so a stand-in does it.
@@ -141,7 +143,7 @@ final class BrewTests: XCTestCase {
         brew.settings.limit = .oneHour
         brew.start()
         await wait("stopped") { !brew.isRunning }
-        XCTAssertEqual(texts(brew).last, "[1]  + done       caffeinate -ims -t 3600")
+        XCTAssertEqual(texts(brew).last, "[1]  + done       caffeinate -ims -t 3600\(watch)")
     }
 
     func testKilledFromOutside() async throws {
@@ -150,7 +152,7 @@ final class BrewTests: XCTestCase {
             brew.start()
             kill(try XCTUnwrap(brew.run?.pid), signal)
             await wait("stopped") { !brew.isRunning }
-            XCTAssertEqual(texts(brew).last, "[1]  + \(word) caffeinate -ims")
+            XCTAssertEqual(texts(brew).last, "[1]  + \(word) caffeinate -ims\(watch)")
         }
     }
 
@@ -158,7 +160,7 @@ final class BrewTests: XCTestCase {
         let brew = try makeBrew(caffeinate: Self.fails)
         brew.start()
         await wait("stopped") { !brew.isRunning }
-        XCTAssertEqual(texts(brew).last, "[1]  + exit 1 caffeinate -ims")
+        XCTAssertEqual(texts(brew).last, "[1]  + exit 1 caffeinate -ims\(watch)")
     }
 
     // MARK: Changes while running
@@ -171,7 +173,7 @@ final class BrewTests: XCTestCase {
 
         brew.settings.diskSleep = false
         XCTAssertTrue(brew.needsRestart)
-        XCTAssertEqual(brew.nextCommand, "caffeinate -is & pmset displaysleepnow")
+        XCTAssertEqual(brew.nextCommand, "caffeinate -is\(watch) & pmset displaysleepnow")
         XCTAssertEqual(brew.run?.pid, pid)
 
         brew.settings.diskSleep = true
@@ -198,7 +200,7 @@ final class BrewTests: XCTestCase {
         let new = try XCTUnwrap(brew.run?.pid)
 
         XCTAssertNotEqual(old, new)
-        XCTAssertEqual(texts(brew).suffix(3), ["$ kill \(old)", "$ caffeinate -dims &", "[1] \(new)"])
+        XCTAssertEqual(texts(brew).suffix(3), ["$ kill \(old)", "$ caffeinate -dims\(watch) &", "[1] \(new)"])
         await wait("the old process is gone") { !self.isAlive(old) }
         // Time for its exit to reach the main thread.
         try await Task.sleep(for: .milliseconds(300))
@@ -264,7 +266,45 @@ final class BrewTests: XCTestCase {
         XCTAssertFalse(key.isRepeatedClick)
     }
 
-    // MARK: Quit
+    func testCopyLeavesOutTheWatchedPID() throws {
+        let brew = try makeBrew()
+        XCTAssertEqual(brew.nextCommand, "caffeinate -ims\(watch) & pmset displaysleepnow")
+        XCTAssertEqual(brew.commandToCopy, "caffeinate -ims & pmset displaysleepnow")
+        brew.start()
+        XCTAssertEqual(brew.commandToCopy, "caffeinate -ims & pmset displaysleepnow")
+    }
+
+    // MARK: Quit and crash
+
+    /// A crash of the app can't be tested from inside it, so a helper dies in its place.
+    func testCaffeinateEndsWithTheWatchedProcess() async throws {
+        let stranger = try startStranger()
+        defer { stranger.terminate() }
+        let helper = try Process.run(URL(filePath: "/bin/sleep"), arguments: ["60"])
+        defer { helper.terminate() }
+        let brew = try makeBrew(watchedPID: helper.processIdentifier)
+        // With no flags too, `-w` alone has to keep the Mac awake.
+        brew.settings = CaffeinateSettings(idleSleep: false, diskSleep: false, systemSleep: false, display: .auto)
+        brew.start()
+        let pid = try XCTUnwrap(brew.run?.pid)
+        await wait("the assertion") { self.assertions(of: pid).contains("PreventUserIdleSystemSleep") }
+
+        kill(helper.processIdentifier, SIGKILL)
+        await wait("stopped") { !brew.isRunning }
+        XCTAssertFalse(isAlive(pid))
+        XCTAssertTrue(stranger.isRunning)
+        XCTAssertEqual(texts(brew).last, "[1]  + done       caffeinate -w \(helper.processIdentifier)")
+    }
+
+    /// `-w` must not switch `-t` off. Runs without `Brew`, because its shortest limit is an hour.
+    func testTimeLimitWorksTogetherWithTheWatchedProcess() async throws {
+        let process = try Process.run(
+            Self.caffeinate, arguments: ["-i", "-t", "1", "-w", String(ProcessInfo.processInfo.processIdentifier)])
+        defer { process.terminate() }
+        await wait("the time limit") { !process.isRunning }
+        XCTAssertEqual(process.terminationReason, .exit)
+        XCTAssertEqual(process.terminationStatus, 0)
+    }
 
     func testQuitEndsOnlyOurProcess() async throws {
         let stranger = try startStranger()
@@ -287,8 +327,8 @@ final class BrewTests: XCTestCase {
 
     // MARK: Helpers
 
-    private func makeBrew(caffeinate: URL = caffeinate, pmset: URL? = nil) throws -> Brew {
-        let brew = Brew(caffeinate: caffeinate, pmset: try pmset ?? standInPmset())
+    private func makeBrew(caffeinate: URL = caffeinate, pmset: URL? = nil, watchedPID: Int32 = getpid()) throws -> Brew {
+        let brew = Brew(caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), watchedPID: watchedPID)
         brews.append(brew)
         return brew
     }

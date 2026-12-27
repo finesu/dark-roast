@@ -59,6 +59,17 @@ final class CaffeinateSettingsTests: XCTestCase {
         XCTAssertEqual(Set(flagTable.map { [$0.i, $0.m, $0.s] }).count, 8)
     }
 
+    /// `-w` comes last, and never by itself: the user's choices don't include it.
+    func testWatchedPID() {
+        var settings = CaffeinateSettings(limit: .fiveHours)
+        XCTAssertFalse(settings.arguments.contains("-w"))
+        settings.watchedPID = 123
+        XCTAssertEqual(settings.arguments, ["-ims", "-t", "18000", "-w", "123"])
+        XCTAssertEqual(settings.shellLine, "caffeinate -ims -t 18000 -w 123 & pmset displaysleepnow")
+        settings = CaffeinateSettings(idleSleep: false, diskSleep: false, systemSleep: false, watchedPID: 123)
+        XCTAssertEqual(settings.arguments, ["-w", "123"])
+    }
+
     // Whole lines, exactly as the user sees them.
     func testCompleteLines() {
         XCTAssertEqual(CaffeinateSettings().shellLine, "caffeinate -ims & pmset displaysleepnow")
