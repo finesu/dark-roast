@@ -8,7 +8,7 @@ enum DisplayMode: CaseIterable {
 enum TimeLimit: Int, CaseIterable {
     case none = 0
     case oneHour = 3600
-    case fourHours = 14400
+    case fiveHours = 18000
     case eightHours = 28800
 }
 
