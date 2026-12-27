@@ -1,9 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// The small terminal at the bottom. It shows the command and copies it.
+/// The small terminal at the bottom. It shows what has run and the command the next click runs, and copies the command.
 struct TerminalPane: View {
-    let command: String
+    let log: [Brew.Line]
+    /// Empty while it runs: then only the cursor waits after the `$`.
+    let nextCommand: String
+    /// Always the command for the current choices, also while it runs.
+    let copyText: String
     let theme: Theme
     @State private var isOpen = true
     /// Counts the clicks on Copy. A new click restarts the 1.6 seconds.
@@ -52,16 +56,28 @@ struct TerminalPane: View {
 
     private var output: some View {
         ScrollView {
-            CommandText(command: command)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 10)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(log) { line in
+                    Text(line.text)
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .foregroundStyle(line.isCommand ? Theme.ivory : Theme.terminalHeader)
+                        .lineSpacing(4)
+                        .padding(.vertical, 2)
+                }
+                CommandText(command: nextCommand)
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 10)
+            // Short output starts at the top, although the pane scrolls to the bottom.
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         }
+        .defaultScrollAnchor(.bottom)
         .frame(height: 92)
     }
 
     private func copy() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(command, forType: .string)
+        NSPasteboard.general.setString(copyText, forType: .string)
         copies += 1
     }
 }

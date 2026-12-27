@@ -86,7 +86,7 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        if let first = baseline(ofGlyph: 0) {
+        if let first = string.isEmpty ? emptyBaseline : baseline(ofGlyph: 0) {
             Self.prompt.draw(at: CGPoint(x: 0, y: first - Self.commandFont.ascender))
         }
         if let cursorRect {
@@ -105,6 +105,9 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
     private var cursorRect: CGRect? {
         guard let layoutManager, let textContainer else { return nil }
         let last = layoutManager.numberOfGlyphs - 1
+        if last < 0 {
+            return cursorRect(x: Self.prompt.size().width, baseline: emptyBaseline)
+        }
         guard var baseline = baseline(ofGlyph: last) else { return nil }
         var x = layoutManager.boundingRect(
             forGlyphRange: NSRange(location: last, length: 1), in: textContainer).maxX
@@ -112,7 +115,16 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
             x = 0
             baseline += layoutManager.defaultLineHeight(for: Self.commandFont) + Self.lineSpacing + Self.cursorLineShift
         }
-        return CGRect(
+        return cursorRect(x: x, baseline: baseline)
+    }
+
+    /// Where the letters would stand if there were any.
+    private var emptyBaseline: CGFloat {
+        (layoutManager?.defaultBaselineOffset(for: Self.commandFont) ?? 0) + Self.cursorLineShift
+    }
+
+    private func cursorRect(x: CGFloat, baseline: CGFloat) -> CGRect {
+        CGRect(
             x: x + Self.cursorGap, y: baseline + Self.cursorDrop - Self.cursorSize.height,
             width: Self.cursorSize.width, height: Self.cursorSize.height)
     }

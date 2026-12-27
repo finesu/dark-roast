@@ -233,6 +233,37 @@ final class BrewTests: XCTestCase {
         XCTAssertEqual(texts(brew).last, "$ pmset displaysleepnow")
     }
 
+    // MARK: What the window shows
+
+    func testSummary() throws {
+        let brew = try makeBrew()
+        brew.settings.display = .auto
+        brew.start()
+        let unlimited = try XCTUnwrap(brew.run)
+        XCTAssertEqual(unlimited.summary(at: unlimited.startedAt + 65), "01:05 · PID \(unlimited.pid)")
+        XCTAssertEqual(unlimited.summary(at: unlimited.startedAt - 5), "00:00 · PID \(unlimited.pid)")
+        brew.settings.limit = .fiveHours
+        brew.restart()
+        let limited = try XCTUnwrap(brew.run)
+        XCTAssertEqual(limited.summary(at: limited.startedAt + 3725), "1:02:05 of 5:00:00 · PID \(limited.pid)")
+    }
+
+    func testOnlyTheFirstClickCounts() throws {
+        func click(_ count: Int) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(
+                with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                context: nil, eventNumber: 0, clickCount: count, pressure: 0))
+        }
+        XCTAssertFalse(try click(1).isRepeatedClick)
+        XCTAssertTrue(try click(2).isRepeatedClick)
+        XCTAssertTrue(try click(3).isRepeatedClick)
+        // A press of the space bar on a focused button.
+        let key = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+            context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
+        XCTAssertFalse(key.isRepeatedClick)
+    }
+
     // MARK: Quit
 
     func testQuitEndsOnlyOurProcess() async throws {

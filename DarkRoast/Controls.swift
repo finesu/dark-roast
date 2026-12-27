@@ -83,16 +83,17 @@ struct SegmentedRow<Value: Hashable>: View {
     }
 }
 
-/// The filled "Start" and the outlined "Kill all".
+/// The buttons in the row: the filled Start and Stop, the tinted Restart and Display off, the outlined Kill all.
 struct BoxButtonStyle: ButtonStyle {
     let fill: Color
     let text: Color
     let border: Color
     let isWide: Bool
+    var isBold = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: isWide ? .semibold : .regular))
+            .font(.system(size: 13, weight: isBold ? .semibold : .regular))
             .foregroundStyle(text)
             .padding(.horizontal, 14)
             .frame(maxWidth: isWide ? .infinity : nil)

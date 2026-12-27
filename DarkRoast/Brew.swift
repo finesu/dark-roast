@@ -12,8 +12,20 @@ final class Brew {
         let process: Process
         let settings: CaffeinateSettings
         let startedAt = Date()
-        /// Kept separately, because the pane still needs it after the process is gone.
         let pid: Int32
+
+        /// The line under the title: the time so far, the limit if there is one, and the PID.
+        func summary(at now: Date) -> String {
+            let time = Self.clock(max(0, Int(now.timeIntervalSince(startedAt))))
+            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.rawValue)
+            return "\(time)\(limit) · PID \(pid)"
+        }
+
+        /// 65 is "01:05" and 3665 is "1:01:05".
+        static func clock(_ seconds: Int) -> String {
+            let minutesAndSeconds = String(format: "%02d:%02d", seconds / 60 % 60, seconds % 60)
+            return seconds < 3600 ? minutesAndSeconds : "\(seconds / 3600):" + minutesAndSeconds
+        }
     }
 
     /// A line the terminal pane has already printed.
