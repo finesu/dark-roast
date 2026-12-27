@@ -37,12 +37,13 @@ struct FlagTile: View {
     }
 }
 
-/// A label and a track with equal segments, one of them selected.
-struct SegmentedRow<Value: Hashable>: View {
+/// A label and a track with equal segments, one of them selected. The last one can be a view of its own.
+struct SegmentedRow<Value: Hashable, Last: View>: View {
     let name: String
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
     let theme: Theme
+    @ViewBuilder var last: Last
 
     var body: some View {
         HStack(spacing: 8) {
@@ -55,6 +56,7 @@ struct SegmentedRow<Value: Hashable>: View {
                 ForEach(options, id: \.value) { option in
                     segment(option.label, value: option.value)
                 }
+                last
             }
             .padding(2)
             .background(theme.track, in: .rect(cornerRadius: 9))
@@ -66,21 +68,28 @@ struct SegmentedRow<Value: Hashable>: View {
         return Button { selection = value } label: {
             Text(label)
                 .font(.system(size: 12))
-                .foregroundStyle(isSelected ? theme.text : theme.muted)
-                .frame(maxWidth: .infinity)
-                .frame(height: 28)
-                .background {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: 7)
-                            .fill(theme.selected)
-                            .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
-                    }
-                }
-                .contentShape(.rect)
+                .segment(isSelected: isSelected, theme: theme)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(name): \(label)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+extension View {
+    /// The look of one segment in the track. All of it is clickable.
+    func segment(isSelected: Bool, theme: Theme) -> some View {
+        foregroundStyle(isSelected ? theme.text : theme.muted)
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(theme.selected)
+                        .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+                }
+            }
+            .contentShape(.rect)
     }
 }
 

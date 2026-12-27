@@ -32,6 +32,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/AboutView.swift`: what the About window shows.
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row and the button style.
+- `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.
 - `DarkRoast/CommandText.swift`: the command inside the pane. Only the command can be selected, not the `$` or the cursor.
 - `DarkRoast/MugView.swift`, `DarkRoast/Theme.swift`: the mug and the design's colors.

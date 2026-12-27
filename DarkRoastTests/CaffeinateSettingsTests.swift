@@ -17,10 +17,10 @@ final class CaffeinateSettingsTests: XCTestCase {
     ]
 
     private let limitTable: [(limit: TimeLimit, arguments: [String], text: String)] = [
-        (.none,       [],              ""),
-        (.oneHour,    ["-t", "3600"],  " -t 3600"),
-        (.fiveHours,  ["-t", "18000"], " -t 18000"),
-        (.eightHours, ["-t", "28800"], " -t 28800"),
+        (.none,      [],              ""),
+        (.oneHour,   ["-t", "3600"],  " -t 3600"),
+        (.fiveHours, ["-t", "18000"], " -t 18000"),
+        (.custom(Hours(typed: "99")!), ["-t", "356400"], " -t 356400"),
     ]
 
     private let displayTable: [(mode: DisplayMode, ending: String)] = [
@@ -55,8 +55,18 @@ final class CaffeinateSettingsTests: XCTestCase {
     /// Fails when a new case is added without a row in the tables above.
     func testTablesCoverEveryChoice() {
         XCTAssertEqual(displayTable.map(\.mode), DisplayMode.allCases)
-        XCTAssertEqual(limitTable.map(\.limit), TimeLimit.allCases)
         XCTAssertEqual(Set(flagTable.map { [$0.i, $0.m, $0.s] }).count, 8)
+    }
+
+    func testTypedHours() {
+        let table: [(text: String, count: Int?)] = [
+            ("", nil), ("0", nil), ("00", nil), ("abc", nil), ("1", 1), ("05", 5), ("007", 7), ("99", 99), ("100", 10),
+            ("0100", 10), ("12 hours", 12), ("-3", 3), ("1\n2", 12), ("١٢", nil), ("１２", nil), ("²", nil),
+        ]
+        for row in table { XCTAssertEqual(Hours(typed: row.text)?.count, row.count, row.text) }
+        for count in 1...99 {
+            XCTAssertEqual(Hours(typed: String(count)).map { TimeLimit.custom($0).seconds }, count * 3600)
+        }
     }
 
     /// `-w` comes last, and never by itself: the user's choices don't include it.

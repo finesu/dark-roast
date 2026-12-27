@@ -17,7 +17,7 @@ final class Brew {
         /// The line under the title: the time so far, the limit if there is one, and the PID.
         func summary(at now: Date) -> String {
             let time = Self.clock(max(0, Int(now.timeIntervalSince(startedAt))))
-            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.rawValue)
+            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.seconds)
             return "\(time)\(limit) · PID \(pid)"
         }
 
@@ -35,7 +35,16 @@ final class Brew {
         let isCommand: Bool
     }
 
-    var settings = CaffeinateSettings()
+    var settings = CaffeinateSettings() {
+        didSet {
+            if case .custom = settings.limit { return }
+            lastPreset = settings.limit
+        }
+    }
+    /// The number in the hours field. It stays there when a preset is picked.
+    private(set) var typedHours: Hours?
+    /// What the time goes back to when the hours field is emptied.
+    private var lastPreset = TimeLimit.none
     private(set) var run: Run?
     private(set) var log: [Line] = []
     /// The processes of other apps that Kill all would end too. Nil when there is nothing to confirm.
@@ -85,6 +94,11 @@ final class Brew {
 
     /// Without `-w`: pasted into Terminal, it would end that command together with this app.
     var commandToCopy: String { settings.shellLine }
+
+    func typeHours(_ hours: Hours?) {
+        typedHours = hours
+        settings.limit = hours.map { .custom($0) } ?? lastPreset
+    }
 
     func start() {
         guard run == nil else { return }

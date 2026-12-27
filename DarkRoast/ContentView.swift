@@ -6,6 +6,7 @@ struct ContentView: View {
     /// Tests pass their own, so they never touch the user's clipboard.
     var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
+    @FocusState private var isTypingHours: Bool
 
     private var theme: Theme { .of(colorScheme) }
 
@@ -16,10 +17,15 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SegmentedRow(
                     name: "Display", options: [(.offNow, "Off now"), (.keepOn, "Keep on"), (.auto, "Auto")],
-                    selection: $brew.settings.display, theme: theme)
+                    selection: $brew.settings.display, theme: theme) {}
                 SegmentedRow(
-                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h"), (.eightHours, "8 h")],
-                    selection: $brew.settings.limit, theme: theme)
+                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h")],
+                    selection: preset, theme: theme
+                ) {
+                    HoursField(
+                        hours: brew.typedHours, isSelected: isCustomLimit, isFocused: $isTypingHours, theme: theme,
+                        onType: brew.typeHours)
+                }
                 hint
             }
             actions
@@ -74,10 +80,23 @@ struct ContentView: View {
         }
     }
 
+    /// Picking a preset ends typing. The mouse does that anyway, VoiceOver doesn't.
+    private var preset: Binding<TimeLimit> {
+        Binding { brew.settings.limit } set: {
+            isTypingHours = false
+            brew.settings.limit = $0
+        }
+    }
+
+    private var isCustomLimit: Bool {
+        if case .custom = brew.settings.limit { true } else { false }
+    }
+
     private var hint: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(brew.settings.hint(
-                onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart))
+                onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart,
+                isTypingHours: isTypingHours))
             if Lid.exists {
                 Text("For here, not to go. Keep the lid open.")
                     .foregroundStyle(brew.isRunning ? theme.text : theme.muted)

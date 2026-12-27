@@ -4,12 +4,32 @@ enum DisplayMode: CaseIterable {
     case offNow, keepOn, auto
 }
 
-/// How long `caffeinate` runs. The raw value is what `-t` expects: seconds.
-enum TimeLimit: Int, CaseIterable {
-    case none = 0
-    case oneHour = 3600
-    case fiveHours = 18000
-    case eightHours = 28800
+/// The user's own number of hours, always from 1 to 99.
+struct Hours: Hashable {
+    let count: Int
+
+    /// Keeps the digits, without zeros in front and two at most. Nil when nothing is left.
+    init?(typed text: String) {
+        let digits = text.filter { $0.isASCII && $0.isNumber }.drop { $0 == "0" }.prefix(2)
+        guard let count = Int(digits) else { return nil }
+        self.count = count
+    }
+}
+
+/// How long `caffeinate` runs.
+enum TimeLimit: Hashable {
+    case none, oneHour, fiveHours
+    case custom(Hours)
+
+    /// What `-t` expects. 0 is no limit.
+    var seconds: Int {
+        switch self {
+        case .none: 0
+        case .oneHour: 3600
+        case .fiveHours: 5 * 3600
+        case .custom(let hours): hours.count * 3600
+        }
+    }
 }
 
 /// The user's choices, and the exact command they turn into. Runs nothing.
@@ -33,7 +53,7 @@ struct CaffeinateSettings: Equatable {
 
         var result: [String] = []
         if !flags.isEmpty { result.append("-" + flags) }
-        if limit != .none { result += ["-t", String(limit.rawValue)] }
+        if limit != .none { result += ["-t", String(limit.seconds)] }
         if let watchedPID { result += ["-w", String(watchedPID)] }
         return result
     }
