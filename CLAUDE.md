@@ -25,7 +25,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 ## Layout
 
 - `DarkRoast/DarkRoastApp.swift`: entry point and the window.
-- `DarkRoast/AppDelegate.swift`: the About window.
+- `DarkRoast/AppDelegate.swift`: the About window, and what the red button and the Dock icon do.
 - `DarkRoast/AboutView.swift`: what the About window shows.
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row and the button style.

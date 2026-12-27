@@ -4,6 +4,9 @@ import SwiftUI
 /// The parts of the app's behavior that SwiftUI has no setting for on macOS 14.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set when the main window first appears. Only SwiftUI can open its own windows.
+    var openMainWindow: (() -> Void)?
+
     /// Made on first use and then kept, so there is never a second one.
     private lazy var aboutWindow: NSWindow = {
         let content = NSHostingController(rootView: AboutView())
@@ -26,5 +29,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showAbout() {
         aboutWindow.makeKeyAndOrderFront(nil)
+    }
+
+    /// The red button closes the window and nothing else. The app stays in the Dock.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// A click on the Dock icon. macOS itself opens a window only when no other one is visible,
+    /// so with About open the main window would stay closed.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard let openMainWindow else { return true }
+        openMainWindow()
+        return false
     }
 }
