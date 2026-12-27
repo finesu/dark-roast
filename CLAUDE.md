@@ -30,6 +30,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row and the button style.
 - `DarkRoast/TerminalPane.swift`: the pane that shows and copies the command.
+- `DarkRoast/CommandText.swift`: the command inside the pane. Only the command can be selected, not the `$` or the cursor.
 - `DarkRoast/MugView.swift`, `DarkRoast/Theme.swift`: the mug and the design's colors.
 - `DarkRoast/CaffeinateSettings.swift`: the user's choices and the command they turn into. Pure, runs nothing.
 - `DarkRoast/Hint.swift`: the line under the controls. Pure.

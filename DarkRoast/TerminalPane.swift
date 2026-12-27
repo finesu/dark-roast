@@ -52,27 +52,11 @@ struct TerminalPane: View {
 
     private var output: some View {
         ScrollView {
-            Text("\(prompt)\(commandText)\(cursor)")
-                .font(.system(size: 11.5, design: .monospaced))
-                .lineSpacing(4)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            CommandText(command: command)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 10)
-                .accessibilityLabel(command)
         }
         .frame(height: 92)
-    }
-
-    private var prompt: Text { Text(verbatim: "$ ").foregroundStyle(Theme.clay) }
-    private var commandText: Text { Text(verbatim: command).foregroundStyle(Theme.terminalCommand) }
-
-    /// A 7 × 13 block after a gap of 2. It is an image inside the text, so it wraps with the command.
-    private var cursor: Text {
-        let block = Image(size: CGSize(width: 9, height: 13)) { context in
-            context.fill(Path(CGRect(x: 2, y: 0, width: 7, height: 13)), with: .color(Theme.clay))
-        }
-        return Text(block).baselineOffset(-2)
     }
 
     private func copy() {
