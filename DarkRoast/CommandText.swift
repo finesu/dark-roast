@@ -40,8 +40,10 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
         view.isEditable = false
         view.isRichText = false
         view.drawsBackground = false
-        // Only a background: by default AppKit also turns the selected letters white.
-        view.selectedTextAttributes = [.backgroundColor: NSColor.selectedTextBackgroundColor]
+        // The system's own pair, made to be read together: the command's gray is too close to the background.
+        view.selectedTextAttributes = [
+            .backgroundColor: NSColor.selectedTextBackgroundColor, .foregroundColor: NSColor.selectedTextColor,
+        ]
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
         view.layoutManager?.delegate = view
