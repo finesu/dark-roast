@@ -10,9 +10,9 @@ struct TerminalPane: View {
     let copyText: String
     let theme: Theme
     @State private var isOpen = true
-    /// Counts the clicks on Copy. A new click restarts the 1.6 seconds.
-    @State private var copies = 0
     @State private var showsCopied = false
+    /// Hides "Copied" after 1.6 seconds, also while the window is closed.
+    @State private var hidingCopied: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,13 +45,6 @@ struct TerminalPane: View {
         .font(.system(size: 12))
         .foregroundStyle(Theme.terminalHeader)
         .padding(.horizontal, 4)
-        .task(id: copies) {
-            guard copies > 0 else { return }
-            showsCopied = true
-            // Throws when another click restarts this task, and then the newer one hides "Copied".
-            guard (try? await Task.sleep(for: .seconds(1.6))) != nil else { return }
-            showsCopied = false
-        }
     }
 
     private var output: some View {
@@ -78,7 +71,13 @@ struct TerminalPane: View {
     private func copy() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(copyText, forType: .string)
-        copies += 1
+        showsCopied = true
+        hidingCopied?.cancel()
+        hidingCopied = Task {
+            // Throws when another click cancels this task, and then the newer one hides "Copied".
+            guard (try? await Task.sleep(for: .seconds(1.6))) != nil else { return }
+            showsCopied = false
+        }
     }
 }
 
