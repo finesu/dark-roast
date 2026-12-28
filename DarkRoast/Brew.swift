@@ -52,7 +52,8 @@ final class Brew {
 
     private let caffeinate: URL
     private let pmset: URL
-    private let listProcesses: () throws -> [CaffeinateProcess]
+    /// Not private, so a test can check which list the app uses. It only reads.
+    let listProcesses: () throws -> [CaffeinateProcess]
     private let terminate: (CaffeinateProcess) -> CaffeinateProcess.Signal
     private let watchedPID: Int32
     private var isKillingAll = false

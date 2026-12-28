@@ -400,6 +400,13 @@ final class KillAllTests: XCTestCase {
         }
     }
 
+    /// The list the app itself uses. Without it Kill all would never warn. Kill all must never run on this `Brew`.
+    func testTheAppUsesTheRealList() throws {
+        let stranger = try startStranger()
+        let list = try AppDelegate().brew.listProcesses()
+        XCTAssertTrue(list.contains { $0.pid == stranger.processIdentifier })
+    }
+
     func testListLeavesOutProgramsThatOnlyMentionIt() async throws {
         let longer = folder.appending(path: "caffeinate2")
         try FileManager.default.createSymbolicLink(at: longer, withDestinationURL: URL(filePath: "/bin/sleep"))
