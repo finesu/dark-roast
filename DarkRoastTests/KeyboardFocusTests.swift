@@ -1,0 +1,109 @@
+import AppKit
+import SwiftUI
+import XCTest
+@testable import DarkRoast
+
+/// Presses the buttons with Tab and Space. Buttons take the focus only while Keyboard navigation is on
+/// in System Settings > Keyboard, and Tab moves it only in the app in front. Without both these tests are skipped.
+@MainActor
+final class KeyboardFocusTests: XCTestCase {
+    private var brew: Brew!
+    private var window: NSWindow!
+    /// What Kill all finds. Nothing is signaled.
+    private let stranger = CaffeinateProcess(pid: 48107, parentPID: 1, userID: getuid(), arguments: nil, startedAt: 0)
+
+    override func setUp() async throws {
+        try XCTSkipUnless(NSApp.isFullKeyboardAccessEnabled, "Keyboard navigation is off")
+        brew = Brew(
+            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
+            listProcesses: { [stranger] in [stranger] }, terminate: { _ in .gone })
+        window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource()))
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        for _ in 0..<100 where !window.isKeyWindow { try await Task.sleep(for: .milliseconds(20)) }
+        try XCTSkipUnless(window.isKeyWindow, "Another app is in front")
+    }
+
+    override func tearDown() async throws {
+        brew?.stopBeforeQuit()
+        window?.close()
+    }
+
+    func testSpaceStartsStopsAndStartsAgain() async throws {
+        try await focusStart()
+        try await space()
+        XCTAssertTrue(brew.isRunning)
+        try await space()
+        await waitForStop()
+        try await space()
+        XCTAssertTrue(brew.isRunning)
+    }
+
+    /// As when the time limit is over.
+    func testFocusGoesBackToStartWhenTheProcessEnds() async throws {
+        try await focusStart()
+        try await space()
+        kill(try XCTUnwrap(brew.run?.pid), SIGTERM)
+        await waitForStop()
+        try await space()
+        XCTAssertTrue(brew.isRunning)
+    }
+
+    func testStartAndStopTakeNoFocusFromOthers() async throws {
+        try await focusHours()
+        brew.start()
+        try await pause()
+        XCTAssertTrue(isTyping)
+        brew.stop()
+        await waitForStop()
+        XCTAssertTrue(isTyping)
+
+        // Kill all, right after Start.
+        try await tab()
+        try await tab()
+        brew.start()
+        try await pause()
+        try await space()
+        XCTAssertEqual(brew.killAllWarning, [stranger])
+        XCTAssertTrue(brew.isRunning)
+    }
+
+    // MARK: Helpers
+
+    private var isTyping: Bool { (window.firstResponder as? NSTextView)?.isEditable == true }
+
+    private func pause() async throws { try await Task.sleep(for: .milliseconds(200)) }
+
+    private func waitForStop() async {
+        for _ in 0..<100 where brew.isRunning { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertFalse(brew.isRunning)
+        try? await pause()
+    }
+
+    private func focusHours() async throws {
+        for _ in 0..<20 where !isTyping { try await tab() }
+        XCTAssertTrue(isTyping)
+    }
+
+    /// Start comes right after the hours field.
+    private func focusStart() async throws {
+        try await focusHours()
+        try await tab()
+    }
+
+    private func tab() async throws { try await key("\t", code: 48) }
+    private func space() async throws { try await key(" ", code: 49) }
+
+    private func key(_ characters: String, code: UInt16) async throws {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            NSApp.postEvent(try XCTUnwrap(NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: characters, charactersIgnoringModifiers: characters,
+                isARepeat: false, keyCode: code)), atStart: false)
+        }
+        try await pause()
+    }
+}

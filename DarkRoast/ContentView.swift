@@ -7,6 +7,9 @@ struct ContentView: View {
     var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isTypingHours: Bool
+    private enum MainButton { case start, stop }
+    /// Set only by the keyboard: a click doesn't give a button the focus.
+    @FocusState private var focusedButton: MainButton?
 
     private var theme: Theme { .of(colorScheme) }
 
@@ -132,8 +135,10 @@ struct ContentView: View {
             // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
             if brew.isRunning {
                 mainButton("Stop") { brew.stop() }
+                    .focused($focusedButton, equals: .stop)
             } else {
                 mainButton("Start") { brew.start() }
+                    .focused($focusedButton, equals: .start)
             }
             if brew.needsRestart {
                 secondButton("Restart") { brew.restart() }
@@ -143,6 +148,12 @@ struct ContentView: View {
             Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
                 .help("Stops every caffeinate process of yours")
+        }
+        // When the button with the focus is replaced, SwiftUI takes the focus away. That happens after `isRunning`
+        // has changed, and not always equally late, so the focus moves on only when it is really gone.
+        .onChange(of: focusedButton) { old, new in
+            let current = brew.isRunning ? MainButton.stop : .start
+            if new == nil, old != current { focusedButton = current }
         }
     }
 
