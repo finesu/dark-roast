@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		DA0000000000000000000042 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000000000000000000041 /* Sparkle */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		DA0000000000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -39,6 +43,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DA0000000000000000000042 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -89,6 +94,9 @@
 				DA0000000000000000000004 /* DarkRoast */,
 			);
 			name = DarkRoast;
+			packageProductDependencies = (
+				DA0000000000000000000041 /* Sparkle */,
+			);
 			productName = DarkRoast;
 			productReference = DA0000000000000000000002 /* Dark Roast.app */;
 			productType = "com.apple.product-type.application";
@@ -138,6 +146,9 @@
 			);
 			mainGroup = DA0000000000000000000006;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				DA0000000000000000000040 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DA0000000000000000000007 /* Products */;
 			projectDirPath = "";
@@ -311,6 +322,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		DA0000000000000000000040 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		DA0000000000000000000041 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DA0000000000000000000040 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = DA0000000000000000000010 /* Project object */;
 }
