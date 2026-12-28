@@ -11,12 +11,15 @@ final class Brew {
         let id: UUID
         let process: Process
         let settings: CaffeinateSettings
+        /// Only sets when the window redraws the time.
         let startedAt = Date()
+        /// `caffeinate -t` doesn't count the time the Mac sleeps, and neither does this clock.
+        let started = SuspendingClock.now
         let pid: Int32
 
         /// The line under the title: the time so far, the limit if there is one, and the PID.
-        func summary(at now: Date) -> String {
-            let time = Self.clock(max(0, Int(now.timeIntervalSince(startedAt))))
+        func summary(at now: SuspendingClock.Instant) -> String {
+            let time = Self.clock(max(0, Int(started.duration(to: now).components.seconds)))
             let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.seconds)
             return "\(time)\(limit) · PID \(pid)"
         }

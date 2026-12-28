@@ -195,7 +195,7 @@ final class BrewTests: XCTestCase {
         brew.typeHours(Hours(typed: "7"))
         brew.restart()
         let run = try XCTUnwrap(brew.run)
-        XCTAssertEqual(run.summary(at: run.startedAt + 65), "01:05 of 7:00:00 · PID \(run.pid)")
+        XCTAssertEqual(run.summary(at: run.started.advanced(by: .seconds(65))), "01:05 of 7:00:00 · PID \(run.pid)")
     }
 
     func testEmptyHoursGoBackToTheLastPreset() throws {
@@ -281,12 +281,14 @@ final class BrewTests: XCTestCase {
         brew.settings.display = .auto
         brew.start()
         let unlimited = try XCTUnwrap(brew.run)
-        XCTAssertEqual(unlimited.summary(at: unlimited.startedAt + 65), "01:05 · PID \(unlimited.pid)")
-        XCTAssertEqual(unlimited.summary(at: unlimited.startedAt - 5), "00:00 · PID \(unlimited.pid)")
+        // The clock is the point: it stops while the Mac sleeps, as the one of `caffeinate -t` does. `Date` goes on.
+        let _: SuspendingClock.Instant = unlimited.started
+        XCTAssertEqual(unlimited.summary(at: unlimited.started.advanced(by: .seconds(65))), "01:05 · PID \(unlimited.pid)")
+        XCTAssertEqual(unlimited.summary(at: unlimited.started.advanced(by: .seconds(-5))), "00:00 · PID \(unlimited.pid)")
         brew.settings.limit = .fiveHours
         brew.restart()
         let limited = try XCTUnwrap(brew.run)
-        XCTAssertEqual(limited.summary(at: limited.startedAt + 3725), "1:02:05 of 5:00:00 · PID \(limited.pid)")
+        XCTAssertEqual(limited.summary(at: limited.started.advanced(by: .seconds(3725))), "1:02:05 of 5:00:00 · PID \(limited.pid)")
     }
 
     func testCopyLeavesOutTheWatchedPID() throws {

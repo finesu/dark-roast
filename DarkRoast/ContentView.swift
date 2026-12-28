@@ -62,8 +62,8 @@ struct ContentView: View {
     @ViewBuilder private var summary: some View {
         if let run = brew.run {
             // Redraws only this text, once a second, and only while the window is open.
-            TimelineView(.periodic(from: run.startedAt, by: 1)) { timeline in
-                Text(run.summary(at: timeline.date))
+            TimelineView(.periodic(from: run.startedAt, by: 1)) { _ in
+                Text(run.summary(at: .now))
             }
         } else {
             Text("Your Mac can sleep as usual")
