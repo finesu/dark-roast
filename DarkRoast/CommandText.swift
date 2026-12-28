@@ -54,6 +54,8 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
     func show(_ command: String) {
         // Setting the same text again would drop the selection.
         guard command != string else { return }
+        // Without a command there is nothing to select: no I-beam, and the window can be dragged by the line.
+        isSelectable = !command.isEmpty
         let paragraph = NSMutableParagraphStyle()
         paragraph.firstLineHeadIndent = Self.prompt.size().width
         paragraph.lineSpacing = Self.lineSpacing

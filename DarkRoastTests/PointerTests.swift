@@ -83,6 +83,18 @@ final class PointerTests: XCTestCase {
         XCTAssertNil(brew.killAllWarning, "The press was on Cancel")
     }
 
+    /// While it runs, the last line of the terminal is a `$` without a command.
+    func testTerminalWithoutACommandMovesTheWindow() async throws {
+        brew.start()
+        try await pause()
+        for y in stride(from: 350.0, through: 430, by: 10) {
+            let point = CGPoint(x: 170, y: y)
+            let drags = try await drags(at: point)
+            XCTAssertEqual(drags, 1, "\(y)")
+            XCTAssertEqual(cursor(at: point), .arrow, "\(y)")
+        }
+    }
+
     func testLidLineMovesTheWindow() async throws {
         try XCTSkipUnless(Lid.exists, "No lid, no line")
         let drags = try await drags(at: Self.lid)
