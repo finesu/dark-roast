@@ -11,6 +11,7 @@ final class HintCardTests: XCTestCase {
         (.offNow, CGPoint(x: 110, y: 150)), (.keepOn, CGPoint(x: 200, y: 150)), (.auto, CGPoint(x: 290, y: 150)),
         (.noLimit, CGPoint(x: 105, y: 187)), (.oneHour, CGPoint(x: 168, y: 187)), (.fiveHours, CGPoint(x: 230, y: 187)),
         (.hours, CGPoint(x: 290, y: 187)), (.start, start), (.killAll, killAll), (.copyCommand, CGPoint(x: 268, y: 330)),
+        (.feedback, CGPoint(x: 170, y: 450)),
     ]
     private static let start = CGPoint(x: 70, y: 285)
     private static let right = CGPoint(x: 190, y: 285)
@@ -26,7 +27,7 @@ final class HintCardTests: XCTestCase {
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
             listProcesses: { [unowned self] in listed }, terminate: { _ in .sent }, play: { _ in })
         window = HoverWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled, .miniaturizable],
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 475), styleMask: [.titled, .miniaturizable],
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), haptic: {}))

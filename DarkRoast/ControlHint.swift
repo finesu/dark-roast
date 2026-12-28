@@ -8,6 +8,7 @@ enum ControlHint: CaseIterable {
     case lid
     case start, stop, restart, displayOff, killAll
     case copyCommand
+    case feedback
 
     var title: String { texts.title }
     var text: String { texts.text }
@@ -65,6 +66,9 @@ enum ControlHint: CaseIterable {
         case .copyCommand:
             (String(localized: "Take it to Terminal"),
              String(localized: "Copies the command without -w, which ties it to this app."))
+        case .feedback:
+            (String(localized: "Feedback and bugs"),
+             String(localized: "Click to copy the address. No mail app will pop up."))
         }
     }
 }

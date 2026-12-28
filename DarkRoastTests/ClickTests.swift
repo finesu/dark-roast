@@ -29,7 +29,7 @@ final class ClickTests: XCTestCase {
             listProcesses: { [unowned self] in listed }, terminate: { _ in .sent }, play: { _ in })
         pasteboard = .withUniqueName()
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 475), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = "Click test"
         window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: {}))

@@ -7,6 +7,8 @@ struct ContentView: View {
     var pasteboard = NSPasteboard.general
     /// A light tap in the trackpad.
     var haptic = { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
+    /// Tests listen here instead of VoiceOver.
+    var announce = FeedbackLine.announceToVoiceOver
     /// Start and Stop share the first one, Restart and Display off the second. They are kept here because this view stays.
     @State var mainLook = PressLook()
     @State var secondLook = PressLook()
@@ -43,7 +45,10 @@ struct ContentView: View {
                 hint
             }
             actions
-            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
+            VStack(spacing: 4) {
+                TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
+                FeedbackLine(theme: theme, pasteboard: pasteboard, announce: announce)
+            }
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
         .frame(width: 340)

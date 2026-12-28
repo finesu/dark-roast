@@ -29,6 +29,7 @@ final class PointerTests: XCTestCase {
         "No limit": CGPoint(x: 105, y: 187), "5 h": CGPoint(x: 230, y: 187),
         "Start": start, "Kill all": killAll,
         "Terminal": CGPoint(x: 50, y: 330), "Copy command": CGPoint(x: 268, y: 330),
+        "Feedback": CGPoint(x: 170, y: 450),
     ]
 
     private var listed: [CaffeinateProcess] = []
@@ -248,7 +249,7 @@ final class PointerTests: XCTestCase {
     }
 
     private func showContent() async throws {
-        try await show(ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: {}), width: 340, height: 453)
+        try await show(ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: {}), width: 340, height: 475)
     }
 
     private func checkTerminalWithoutACommand() async throws {
