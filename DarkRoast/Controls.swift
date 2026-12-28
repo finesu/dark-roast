@@ -31,6 +31,7 @@ struct FlagTile: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .cursor(.pointingHand)
         .help(tooltip)
         .accessibilityLabel("\(flag), \(label)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -52,6 +53,7 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
                 .foregroundStyle(theme.muted)
                 .frame(width: 50, alignment: .leading)
                 .accessibilityHidden(true)
+                .allowsHitTesting(false)
             HStack(spacing: 0) {
                 ForEach(options, id: \.value) { option in
                     segment(option.label, value: option.value)
@@ -71,6 +73,7 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
                 .segment(isSelected: isSelected, theme: theme)
         }
         .buttonStyle(.plain)
+        .cursor(.pointingHand)
         .accessibilityLabel("\(name): \(label)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -114,6 +117,7 @@ struct BoxButtonStyle: ButtonStyle {
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
             .opacity(isEnabled ? 1 : 0.4)
             .contentShape(.rect)
+            .cursor(.pointingHand)
     }
 }
 
@@ -134,6 +138,9 @@ struct SingleClicksOnly: NSViewRepresentable {
         /// Whether the latest first click was in here. The buttons can make this area smaller, and then
         /// the second click lands on what has moved into their place.
         private var firstClickWasInside = false
+
+        /// It only watches. A press beside the buttons goes on to `WindowDrag`.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

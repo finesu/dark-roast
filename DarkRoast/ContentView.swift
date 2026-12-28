@@ -35,6 +35,7 @@ struct ContentView: View {
         .frame(width: 340)
         .font(.system(size: 13))
         .foregroundStyle(theme.text)
+        .movesWindow()
         .background(theme.background)
         // The title bar gets the same color as the content.
         .toolbarBackground(theme.background, for: .windowToolbar)
@@ -53,6 +54,7 @@ struct ContentView: View {
                     .monospacedDigit()
             }
         }
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder private var summary: some View {
@@ -97,9 +99,12 @@ struct ContentView: View {
             Text(brew.settings.hint(
                 onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart,
                 isTypingHours: isTypingHours))
+                .allowsHitTesting(false)
             if Lid.exists {
                 Text("For here, not to go. Keep the lid open.")
                     .foregroundStyle(brew.isRunning ? theme.text : theme.muted)
+                    // In front here: a text that lets clicks through loses its tooltip.
+                    .overlay(WindowDrag())
                     .help("Closing it usually puts your Mac to sleep")
             }
         }

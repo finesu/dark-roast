@@ -41,6 +41,7 @@ struct HoursField: View {
         }
         // While typing, clicks go through to the field, so they can move the cursor.
         .overlay { FocusByClicks(isFocused: isFocused).allowsHitTesting(!isFocused.wrappedValue) }
+        .cursor(.iBeam)
         .help("Your own number of hours, 1 to 99")
         .onChange(of: isFocused.wrappedValue) { _, isFocused in
             // Going back to a number that is already there selects it again.
@@ -161,6 +162,9 @@ private struct FocusByClicks: NSViewRepresentable {
             super.viewDidMoveToWindow()
             window?.initialFirstResponder = self
         }
+
+        /// AppKit asks the view that gets the click, and until the field is in use that is this one.
+        override func resetCursorRects() { addCursorRect(bounds, cursor: .iBeam) }
 
         override func mouseDown(with event: NSEvent) { setFocus(true) }
 
