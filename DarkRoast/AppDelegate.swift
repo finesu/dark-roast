@@ -13,12 +13,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.updates = updates
     }
 
+    #if DEBUG
+    static let isDebugBuild = true
+    #else
+    static let isDebugBuild = false
+    #endif
+
+    /// A Debug build has the same id, feed and key as the released app. With Sparkle it would be replaced by a release,
+    /// and its "Check for updates" would change the released app's choice.
+    static func updateEngine(isDebugBuild: Bool) -> UpdateEngine {
+        isDebugBuild ? DebugEngine() : SparkleEngine()
+    }
+
     /// The one SwiftUI calls.
     convenience override init() {
         self.init(brew: Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
             listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }),
-            updates: Updates(engine: SparkleEngine()))
+            updates: Updates(engine: Self.updateEngine(isDebugBuild: Self.isDebugBuild)))
     }
 
     static let mainWindowID = "main"

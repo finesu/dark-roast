@@ -66,6 +66,40 @@ final class UpdatesTests: XCTestCase {
         XCTAssertFalse(engine.checksAutomatically)
     }
 
+    /// Another copy of the app switches the choice on. Its two settings arrive one after the other.
+    func testHalfWrittenChoiceOfAnotherCopyDoesNotSwitchItOff() {
+        let engine = EngineStandIn()
+        let updates = Updates(engine: engine)
+        // The second round is the same again, after this copy has seen both settings on.
+        for round in 1...2 {
+            engine.downloadsAutomatically = false
+            XCTAssertFalse(updates.isOn, "round \(round)")
+            XCTAssertFalse(engine.checksAutomatically, "round \(round)")
+
+            engine.checksAutomatically = true
+            engine.canCheck.toggle()
+            XCTAssertFalse(updates.isOn, "round \(round)")
+            XCTAssertEqual(updates.canCheck, engine.canCheck, "round \(round)")
+            XCTAssertTrue(engine.checksAutomatically, "round \(round): it belongs to the other copy")
+
+            engine.downloadsAutomatically = true
+            XCTAssertTrue(updates.isOn, "round \(round)")
+            XCTAssertTrue(engine.checksAutomatically, "round \(round)")
+        }
+    }
+
+    /// The other copy was killed between its two writes.
+    func testChoiceThatStaysHalfWrittenGoesOffAtTheNextLaunch() {
+        let engine = EngineStandIn(checks: false, downloads: false)
+        let updates = Updates(engine: engine)
+        engine.checksAutomatically = true
+        XCTAssertFalse(updates.isOn)
+        XCTAssertTrue(engine.checksAutomatically)
+
+        XCTAssertFalse(Updates(engine: engine).isOn)
+        XCTAssertFalse(engine.checksAutomatically)
+    }
+
     func testManualCheckWorksWithTheChoiceOff() {
         let engine = EngineStandIn(checks: false)
         let updates = Updates(engine: engine)
@@ -91,18 +125,40 @@ final class UpdatesTests: XCTestCase {
         XCTAssertTrue(updates.isOn)
     }
 
-    /// The updater of the running app. Once started, Sparkle is always either able to check or in a session,
-    /// also while its first check runs. So this doesn't depend on when the test runs.
-    func testUpdaterOfTheRunningAppIsNotStarted() throws {
-        // SwiftUI keeps the app's delegate to itself, but About has the same `updates`.
-        try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu).performActionForItem(at: 0)
-        let about = try XCTUnwrap(NSApp.windows.first { $0.title == "About Dark Roast" })
-        defer { about.close() }
-        let updates = try XCTUnwrap(about.contentViewController as? NSHostingController<AboutView>).rootView.updates
-        let engine = try XCTUnwrap(Mirror(reflecting: updates).descendant("engine") as? SparkleEngine)
-        let updater = try XCTUnwrap(Mirror(reflecting: engine).descendant("updater") as? NSObject)
-        XCTAssertEqual(updater.value(forKey: "canCheckForUpdates") as? Bool, false)
-        XCTAssertEqual(updater.value(forKey: "sessionInProgress") as? Bool, false)
+    /// The tests themselves are a Debug build.
+    func testRunningAppHasNoSparkle() throws {
+        let (updates, engine) = try updatesOfTheRunningApp()
+        XCTAssertTrue(engine is DebugEngine)
+        XCTAssertFalse(updates.canCheck)
+    }
+
+    /// They are the released app's settings too.
+    func testChoiceInTheRunningAppLeavesTheSavedSettingsAlone() throws {
+        let (updates, engine) = try updatesOfTheRunningApp()
+        // With Sparkle the lines below would change the user's own settings, so stop here.
+        _ = try XCTUnwrap(engine as? DebugEngine)
+        let saved = { ["SUEnableAutomaticChecks", "SUAutomaticallyUpdate"].map { UserDefaults.standard.object(forKey: $0) as? Bool } }
+        let before = saved()
+        XCTAssertTrue(updates.isOn)
+        for isOn in [false, true] {
+            updates.isOn = isOn
+            XCTAssertEqual(updates.isOn, isOn)
+            XCTAssertEqual(saved(), before)
+        }
+    }
+
+    func testOnlyAReleaseBuildHasSparkle() {
+        XCTAssertTrue(AppDelegate.isDebugBuild)
+        XCTAssertTrue(AppDelegate.updateEngine(isDebugBuild: true) is DebugEngine)
+        XCTAssertTrue(AppDelegate.updateEngine(isDebugBuild: false) is SparkleEngine)
+    }
+
+    func testDebugBuildCanNeverCheck() {
+        let updates = Updates(engine: DebugEngine())
+        updates.start()
+        updates.check()
+        XCTAssertFalse(updates.canCheck)
+        XCTAssertTrue(updates.isOn)
     }
 
     /// Outside the tests the app does start it. The variable is what tells the app that it is being tested.
@@ -123,6 +179,15 @@ final class UpdatesTests: XCTestCase {
         defer { setenv(variable, value, 1) }
         delegate.applicationDidFinishLaunching(launched)
         XCTAssertTrue(engine.canCheck)
+    }
+
+    /// SwiftUI keeps the app's delegate to itself, but About has the same `updates`.
+    private func updatesOfTheRunningApp() throws -> (Updates, UpdateEngine) {
+        try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu).performActionForItem(at: 0)
+        let about = try XCTUnwrap(NSApp.windows.first { $0.title == "About Dark Roast" })
+        defer { about.close() }
+        let updates = try XCTUnwrap(about.contentViewController as? NSHostingController<AboutView>).rootView.updates
+        return (updates, try XCTUnwrap(Mirror(reflecting: updates).descendant("engine") as? UpdateEngine))
     }
 
     func testMenuItemIsUnderAbout() throws {
@@ -246,6 +311,22 @@ final class SparkleSettingsTests: XCTestCase {
         try await pause()
         XCTAssertTrue(updates.isOn)
         XCTAssertTrue(engine.downloadsAutomatically)
+    }
+
+    func testUntickingDownloadsInSparklesWindowSwitchesAnotherCopyOffToo() async throws {
+        let engine = SparkleEngine(bundle: bundle)
+        let updates = Updates(engine: engine)
+        let other = Updates(engine: SparkleEngine(bundle: bundle))
+        for _ in 1...2 {
+            engine.downloadsAutomatically = false
+            try await pause()
+            XCTAssertEqual([updates.isOn, other.isOn], [false, false])
+            XCTAssertFalse(engine.checksAutomatically)
+
+            updates.isOn = true
+            try await pause()
+            XCTAssertEqual([updates.isOn, other.isOn], [true, true])
+        }
     }
 
     // MARK: Helpers
