@@ -49,6 +49,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `Info.plist`: Sparkle's settings and the public key. Xcode merges it with the generated one. It stays outside `DarkRoast/`, or it would be copied as a resource.
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row, the checkbox and the button style.
+- `DarkRoast/PressLook.swift`: how a button looks while it is pressed. Start and Stop share one look, because one takes the other's place.
 - `DarkRoast/Sounds.swift`, `DarkRoast/steam-start.wav`, `DarkRoast/steam-stop.wav`: the two sounds and their player. `Brew` decides when they play.
 - `tools/make_sounds.py`: makes the two WAV files, the same ones on every run. Needs numpy. Not part of the app.
 - `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
@@ -61,7 +62,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
 - `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document. The default look is dark on purpose, the same as the dark one, and clear and tinted have mono colors. Xcode also makes the plain icon for older macOS from it.
-- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests`, `PointerTests` and `PressLookTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.

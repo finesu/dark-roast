@@ -28,9 +28,8 @@ struct FlagTile: View {
             .padding(.vertical, 9)
             .background(isOn ? theme.tint : .clear, in: .rect(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(isOn ? theme.accent : theme.line) }
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SubtlePressStyle(cornerRadius: 10))
         .cursor(.pointingHand)
         .help(tooltip)
         .accessibilityLabel("\(flag), \(label)")
@@ -71,7 +70,7 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
                 .font(.system(size: 12))
                 .segment(isSelected: isSelected, theme: theme)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SubtlePressStyle(cornerRadius: 7))
         .cursor(.pointingHand)
         .accessibilityLabel("\(name): \(label)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -103,6 +102,10 @@ struct BoxButtonStyle: ButtonStyle {
     let isWide: Bool
     var isBold = false
     var height = 36.0
+    /// The color over a pressed button, if not the usual one.
+    var pressed: Color?
+    /// For buttons that take each other's place.
+    var look: PressLook?
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -114,8 +117,9 @@ struct BoxButtonStyle: ButtonStyle {
             .frame(height: height)
             .background(fill, in: .rect(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
+            .modifier(PressEffect(
+                isPressed: configuration.isPressed, smallest: 0.97, cornerRadius: 9, color: pressed, shared: look))
             .opacity(isEnabled ? 1 : 0.4)
-            .contentShape(.rect)
             .cursor(.pointingHand)
     }
 }

@@ -5,6 +5,9 @@ struct ContentView: View {
     let power: PowerSource
     /// Tests pass their own, so they never touch the user's clipboard.
     var pasteboard = NSPasteboard.general
+    /// Start and Stop share the first one, Restart and Display off the second. They are kept here because this view stays.
+    @State var mainLook = PressLook()
+    @State var secondLook = PressLook()
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isTypingHours: Bool
     private enum RunButton { case start, stop, restart, displayOff }
@@ -167,12 +170,13 @@ struct ContentView: View {
     private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(BoxButtonStyle(
-                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true))
+                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true,
+                pressed: theme.buttonPressed, look: mainLook))
     }
 
     private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
-            .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true))
+            .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true, look: secondLook))
     }
 }
 
