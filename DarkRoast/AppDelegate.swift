@@ -6,16 +6,19 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Kept here and not in the window, because it has to be stopped on quit even when the window is closed.
     let brew: Brew
+    let updates: Updates
 
-    init(brew: Brew) {
+    init(brew: Brew, updates: Updates) {
         self.brew = brew
+        self.updates = updates
     }
 
     /// The one SwiftUI calls.
     convenience override init() {
         self.init(brew: Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
-            listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }))
+            listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }),
+            updates: Updates(engine: SparkleEngine()))
     }
 
     static let mainWindowID = "main"
@@ -25,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Made on first use and then kept, so there is never a second one.
     private lazy var aboutWindow: NSWindow = {
-        let content = NSHostingController(rootView: AboutView())
+        let content = NSHostingController(rootView: AboutView(updates: updates))
         // The view leaves room for the title bar itself. Without this the room is added twice.
         content.safeAreaRegions = []
         // Without .miniaturizable and .resizable only the red button is active.
@@ -45,6 +48,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showAbout() {
         aboutWindow.makeKeyAndOrderFront(nil)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // The unit tests run inside the app, and Sparkle's first check starts right after launch.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { updates.start() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

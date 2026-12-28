@@ -333,7 +333,7 @@ final class BrewTests: XCTestCase {
         let stranger = try startStranger()
         defer { stranger.terminate() }
         let brew = try makeBrew()
-        let delegate = AppDelegate(brew: brew)
+        let delegate = AppDelegate(brew: brew, updates: Updates(engine: EngineStandIn()))
         brew.start()
         let pid = try XCTUnwrap(brew.run?.pid)
         delegate.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))

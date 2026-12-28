@@ -117,6 +117,39 @@ struct BoxButtonStyle: ButtonStyle {
     }
 }
 
+/// The checkbox from the design. The system one has a different size and turns gray in an inactive window.
+struct CheckboxStyle: ToggleStyle {
+    let theme: Theme
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(alignment: .top, spacing: 8) {
+                box(isOn: configuration.isOn)
+                configuration.label.multilineTextAlignment(.leading)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        // VoiceOver reads a checkbox, not a button.
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.checkbox)
+        }
+    }
+
+    private func box(isOn: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(isOn ? Theme.checkbox : theme.card)
+            .strokeBorder(isOn ? .clear : theme.off)
+            .overlay {
+                if isOn {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                }
+            }
+            .frame(width: 16, height: 16)
+            .padding(.top, 2)
+    }
+}
+
 /// Lets only the first click of a double click through to the buttons in front of it. They change after a click,
 /// so the second one would land on another button: on Stop right after Start.
 ///
