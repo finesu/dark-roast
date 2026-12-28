@@ -16,6 +16,12 @@ Test (opens the app for a moment, because the tests run inside it):
 xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build test
 ```
 
+Test the keyboard focus, after a build. These tests are skipped unless Keyboard navigation is on in System Settings > Keyboard and the app is in front, so `open` brings it there (it takes the keyboard for about a minute):
+
+```bash
+(sleep 3; open "build/Build/Products/Debug/Dark Roast.app") & xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build -only-testing:DarkRoastTests/KeyboardFocusTests test-without-building
+```
+
 Open the built app:
 
 ```bash
