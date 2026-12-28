@@ -133,6 +133,7 @@ struct CheckboxStyle: ToggleStyle {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .cursor(.pointingHand)
         // VoiceOver reads a checkbox, not a button.
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.checkbox)
