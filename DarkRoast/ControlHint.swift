@@ -19,11 +19,11 @@ enum ControlHint: CaseIterable {
         case .systemSleep:
             ("Stay awake on power", "Stronger than -i, but works only while plugged in. On battery it does nothing.")
         case .offNow:
-            ("Screen off, Mac awake", "Start turns the display off right away. That may lock your Mac.")
+            ("Lights out, coffee on", "Start turns the display off right away. That may lock your Mac.")
         case .keepOn:
             ("Screen stays on", "The display won’t go to sleep while caffeinate runs.")
         case .auto:
-            ("Leave the screen to macOS", "It turns off on its usual schedule. Your Mac stays awake.")
+            ("Leave the screen to macOS", "It turns off on its usual schedule. No barista needed.")
         case .noLimit:
             ("Until you stop it", "Runs until you press Stop or quit Dark Roast.")
         case .oneHour:
@@ -41,7 +41,7 @@ enum ControlHint: CaseIterable {
         case .restart:
             ("Apply the new choices", "Stops and starts again. The time starts over too.")
         case .displayOff:
-            ("Screen off again", "Turns the display off now. Your Mac stays awake.")
+            ("Screen off again", "Turns the display off now. The brew goes on.")
         case .killAll:
             ("Stop every caffeinate", "Yours and other apps’. If there are others, it asks first.")
         case .copyCommand:
