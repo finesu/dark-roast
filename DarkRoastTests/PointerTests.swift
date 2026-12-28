@@ -127,57 +127,6 @@ final class PointerTests: XCTestCase {
         }
     }
 
-    // MARK: When macOS doesn't take the drag
-
-    /// The stand-in for `performDrag` does nothing, like macOS when it refuses.
-    func testWindowFollowsTheMouseWhenMacOSRefuses() async throws {
-        let start = window.frame.origin
-        try await hold(at: CGPoint(x: 140, y: 25))
-        try await moveMouse(x: 2, y: -2)
-        XCTAssertEqual(window.frame.origin, start, "Only a shaky click")
-        try await moveMouse(x: 38, y: 42)
-        XCTAssertEqual(window.frame.origin, CGPoint(x: start.x + 40, y: start.y + 40))
-        try await moveMouse(x: -39, y: -40)
-        XCTAssertEqual(window.frame.origin, CGPoint(x: start.x + 1, y: start.y), "Back near the start it still follows")
-        try await send(.leftMouseUp)
-        try await moveMouse(x: 50, y: 50)
-        XCTAssertEqual(window.frame.origin, CGPoint(x: start.x + 1, y: start.y), "The button is up")
-    }
-
-    func testWindowIsLeftToMacOSWhenItTakesTheDrag() async throws {
-        let start = window.frame.origin
-        try await hold(at: CGPoint(x: 140, y: 25))
-        NotificationCenter.default.post(name: NSWindow.willMoveNotification, object: window)
-        try await moveMouse(x: 40, y: 40)
-        XCTAssertEqual(window.frame.origin, start)
-        try await send(.leftMouseUp)
-
-        // The next drag begins anew.
-        try await hold(at: CGPoint(x: 140, y: 25))
-        try await moveMouse(x: 40, y: 40)
-        XCTAssertEqual(window.frame.origin, CGPoint(x: start.x + 40, y: start.y + 40))
-        try await send(.leftMouseUp)
-    }
-
-    func testWindowStaysWhenTheMouseLeavesAControl() async throws {
-        let start = window.frame.origin
-        for point in [Self.buttons["-i"]!, Self.command, Self.hours] {
-            try await hold(at: point)
-            try await moveMouse(x: 40, y: 40)
-            try await send(.leftMouseUp)
-            XCTAssertEqual(window.frame.origin, start, "\(point)")
-        }
-    }
-
-    func testWindowStaysBelowTheMenuBar() async throws {
-        let screen = try XCTUnwrap(NSScreen.screens.first)
-        window.setFrameOrigin(CGPoint(x: screen.frame.minX + 50, y: screen.visibleFrame.maxY - window.frame.height - 10))
-        try await hold(at: CGPoint(x: 140, y: 25))
-        try await moveMouse(x: 0, y: 30)
-        XCTAssertEqual(window.frame.maxY, screen.visibleFrame.maxY)
-        try await send(.leftMouseUp)
-    }
-
     // MARK: Cursors
 
     func testCursors() {
@@ -297,28 +246,6 @@ final class PointerTests: XCTestCase {
         window.mouse = location(point)
         window.resetCursorRects()
         return .current
-    }
-
-    private func hold(at point: CGPoint) async throws {
-        window.mouse = location(point)
-        try await send(.leftMouseDown)
-    }
-
-    /// Moves the pretended mouse on the screen. The window may have moved meanwhile, so its own coordinates won't do.
-    private func moveMouse(x: CGFloat, y: CGFloat) async throws {
-        let old = window.frame.origin
-        window.mouse.x += x
-        window.mouse.y += y
-        try await send(.leftMouseDragged)
-        window.mouse.x -= window.frame.origin.x - old.x
-        window.mouse.y -= window.frame.origin.y - old.y
-    }
-
-    private func send(_ type: NSEvent.EventType) async throws {
-        NSApp.postEvent(try XCTUnwrap(NSEvent.mouseEvent(
-            with: type, location: window.mouse, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)), atStart: false)
-        try await Task.sleep(for: .milliseconds(100))
     }
 
     /// Presses and releases there, and counts how often that began to move the window.

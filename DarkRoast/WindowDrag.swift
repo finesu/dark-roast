@@ -53,7 +53,6 @@ struct WindowDrag: NSViewRepresentable {
 
     final class Area: NSView {
         private var monitor: Any?
-        private var fallback: DragFallback?
 
         var controls: [Control] = [] {
             didSet { if controls != oldValue { window?.invalidateCursorRects(for: self) } }
@@ -74,83 +73,23 @@ struct WindowDrag: NSViewRepresentable {
             super.viewDidMoveToWindow()
             if let monitor { NSEvent.removeMonitor(monitor) }
             monitor = nil
-            NotificationCenter.default.removeObserver(self)
-            guard let window else { return }
-            NotificationCenter.default.addObserver(
-                self, selector: #selector(macOSMovesWindow), name: NSWindow.willMoveNotification, object: window)
-            let events: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
-            monitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
-                if let self, let window = self.window, event.window == window { self.watch(event, in: window) }
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                // The second press of a double click is for macOS alone.
+                if let self, let window = self.window, event.window == window, event.clickCount == 1,
+                   self.startsDrag(at: event.locationInWindow, in: window) { window.performDrag(with: event) }
                 return event
             }
         }
 
-        private func watch(_ event: NSEvent, in window: NSWindow) {
-            switch event.type {
-            case .leftMouseDown:
-                fallback = nil
-                // The second press of a double click is for macOS alone.
-                guard event.clickCount == 1, let drag = drag(at: event.locationInWindow, in: window) else { return }
-                fallback = DragFallback(mouse: mouse(in: window), window: window.frame.origin)
-                if drag == .ours { window.performDrag(with: event) }
-            case .leftMouseDragged:
-                let mouse = mouse(in: window)
-                guard var origin = fallback?.origin(for: mouse) else { return }
-                // Not under the menu bar, where the title can't be reached any more.
-                if let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) {
-                    origin.y = min(origin.y, screen.visibleFrame.maxY - window.frame.height)
-                }
-                window.setFrameOrigin(origin)
-            default:
-                fallback = nil
-            }
-        }
-
-        /// On the screen, and now: the place in an event is out of date once the window has moved.
-        private func mouse(in window: NSWindow) -> CGPoint {
-            window.convertPoint(toScreen: window.mouseLocationOutsideOfEventStream)
-        }
-
-        @objc private func macOSMovesWindow() { fallback?.isTaken = true }
-
-        /// Who starts the drag.
-        private enum Drag { case ours, appKits }
-
-        /// Nil on a control.
-        private func drag(at point: CGPoint, in window: NSWindow) -> Drag? {
-            guard let content = window.contentView, let hit = content.superview?.hitTest(point) else { return nil }
+        private func startsDrag(at point: CGPoint, in window: NSWindow) -> Bool {
+            guard let content = window.contentView, let hit = content.superview?.hitTest(point) else { return false }
             // AppKit drags by the title bar itself, except by the text in it. Usually macOS does that part, but not when
             // the bar is transparent, and `toolbarBackground` makes it so.
-            if point.y > window.contentLayoutRect.maxY {
-                return hit is NSTextField ? .ours : hit is NSButton ? nil : .appKits
-            }
-            if let text = hit as? NSTextView, text.isSelectable { return nil }
-            let isControl = !hit.isDescendant(of: content) || hit is NSScroller
-                || controls.contains { $0.frame.contains(convert(point, from: nil)) }
-            return isControl ? nil : .ours
+            if point.y > window.contentLayoutRect.maxY { return hit is NSTextField }
+            if let text = hit as? NSTextView, text.isSelectable { return false }
+            return hit.isDescendant(of: content) && !(hit is NSScroller)
+                && !controls.contains { $0.frame.contains(convert(point, from: nil)) }
         }
-    }
-}
-
-/// Where the window goes when macOS doesn't take a drag. From macOS 27.2 on it is reported to ignore some calls of
-/// `performDrag` (Apple's number for it is FB25207761). When it does take one, it says so with `willMoveNotification`.
-struct DragFallback {
-    /// Where both were when the button went down, on the screen.
-    let mouse: CGPoint
-    let window: CGPoint
-    /// macOS moves the window, so the app must not.
-    var isTaken = false
-    private var hasMoved = false
-
-    init(mouse: CGPoint, window: CGPoint) {
-        self.mouse = mouse
-        self.window = window
-    }
-
-    /// Nil while the window has to stay: a click shakes a little, and macOS gets these 3 points to answer.
-    mutating func origin(for now: CGPoint) -> CGPoint? {
-        let x = now.x - mouse.x, y = now.y - mouse.y
-        if hypot(x, y) > 3 { hasMoved = true }
-        return hasMoved && !isTaken ? CGPoint(x: window.x + x, y: window.y + y) : nil
     }
 }
