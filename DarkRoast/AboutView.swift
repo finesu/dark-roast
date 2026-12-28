@@ -2,6 +2,8 @@ import SwiftUI
 
 /// What the About window shows. The window itself is made in `AppDelegate`.
 struct AboutView: View {
+    static let site = URL(string: "https://dubenko.me")!
+    static let repository = URL(string: "https://github.com/finesu/dark-roast")!
     @Bindable var updates: Updates
     @Environment(\.colorScheme) private var colorScheme
 
@@ -26,12 +28,10 @@ struct AboutView: View {
                     .lineHeight(20.3, natural: 17)
             }
             .padding(.top, 12)
-            Link(destination: URL(string: "https://dubenko.me")!) {
-                Text(verbatim: "dubenko.me").underline().foregroundStyle(theme.link)
-            }
-            .cursor(.pointingHand)
-            .lineHeight(20.3, natural: 17)
-            .padding(.top, 10)
+            link(Text(verbatim: "dubenko.me"), to: Self.site)
+                .padding(.top, 10)
+            link(Text("Recipe on GitHub"), to: Self.repository)
+                .padding(.top, 2)
             Toggle(isOn: $updates.isOn) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Check for updates").lineHeight(20.3, natural: 17)
@@ -62,6 +62,12 @@ struct AboutView: View {
         .frame(width: 300)
         .movesWindow()
         .background(theme.background)
+    }
+
+    private func link(_ label: Text, to destination: URL) -> some View {
+        Link(destination: destination) { label.underline().foregroundStyle(theme.link) }
+            .cursor(.pointingHand)
+            .lineHeight(20.3, natural: 17)
     }
 
     /// The icon file has an empty margin with a shadow around the tile: the tile is 824 of 1024.

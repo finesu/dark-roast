@@ -64,7 +64,7 @@ final class RealWindowDragTests: XCTestCase {
         let about = try XCTUnwrap(NSApp.windows.first { $0.title == "About Dark Roast" })
         self.about = about
         // A text first: the very first press in a new About window doesn't get to its views.
-        let texts = [("heading", 172.0), ("icon", 90), ("version", 196), ("tagline", 225), ("credit", 400), ("title bar", 16)]
+        let texts = [("heading", 172.0), ("icon", 90), ("version", 196), ("tagline", 225), ("credit", 422), ("title bar", 16)]
         for (name, top) in texts {
             draggedWindows = []
             try await press(about, CGPoint(x: 150, y: about.frame.height - top))

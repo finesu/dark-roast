@@ -184,30 +184,30 @@ final class PointerTests: XCTestCase {
 
     // MARK: About
 
-    /// The link is not pressed, because that opens the browser.
+    /// The links are not pressed, because that opens the browser.
     func testAbout() async throws {
         let height = try await showAbout(Updates(engine: EngineStandIn()))
         let texts = [
-            "icon": 92, "name": 171, "version": 195, "tagline": 230, "above the checkbox": 298,
-            "below the checkbox": 355, "credit": 400, "margin": height - 8,
+            "icon": 92, "name": 171, "version": 195, "tagline": 230, "above the checkbox": 320,
+            "below the checkbox": 377, "credit": 422, "margin": height - 8,
         ]
         for (name, y) in texts {
             let drags = try await drags(at: CGPoint(x: 150, y: y))
             XCTAssertEqual(drags, 1, name)
             XCTAssertEqual(cursor(at: CGPoint(x: 150, y: y)), .arrow, name)
         }
-        let hands = stride(from: 0, to: 298, by: 2).filter { cursor(at: CGPoint(x: 150, y: $0)) == .pointingHand }
-        XCTAssertFalse(hands.isEmpty, "The link")
-        XCTAssertLessThan(hands.count, 15, "Only the link")
+        let hands = stride(from: 0, to: 320, by: 2).filter { cursor(at: CGPoint(x: 150, y: $0)) == .pointingHand }
+        XCTAssertFalse(hands.isEmpty, "The links")
+        XCTAssertLessThan(hands.count, 26, "Only the two links")
     }
 
     func testCheckboxInAboutDoesntMoveTheWindow() async throws {
         let updates = Updates(engine: EngineStandIn())
         _ = try await showAbout(updates)
         let places = [
-            "box": CGPoint(x: 44, y: 317), "below the box": CGPoint(x: 44, y: 336),
-            "first line": CGPoint(x: 100, y: 317), "beside the first line": CGPoint(x: 240, y: 317),
-            "second line": CGPoint(x: 150, y: 336),
+            "box": CGPoint(x: 44, y: 339), "below the box": CGPoint(x: 44, y: 358),
+            "first line": CGPoint(x: 100, y: 339), "beside the first line": CGPoint(x: 240, y: 339),
+            "second line": CGPoint(x: 150, y: 358),
         ]
         for (name, point) in places {
             XCTAssertEqual(cursor(at: point), .pointingHand, name)
@@ -217,7 +217,7 @@ final class PointerTests: XCTestCase {
             XCTAssertNotEqual(updates.isOn, before, "\(name): the click has to reach the checkbox")
         }
         for x in [12.0, 288] {
-            let point = CGPoint(x: x, y: 317)
+            let point = CGPoint(x: x, y: 339)
             XCTAssertEqual(cursor(at: point), .arrow, "beside the checkbox")
             let drags = try await drags(at: point)
             XCTAssertEqual(drags, 1, "beside the checkbox")
@@ -232,7 +232,7 @@ final class PointerTests: XCTestCase {
         AXUIElementCopyAttributeValue(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute as CFString, &windows)
         try await pause()
         let element = try XCTUnwrap(
-            window.accessibilityHitTest(window.convertPoint(toScreen: location(CGPoint(x: 100, y: 317)))) as? NSObject)
+            window.accessibilityHitTest(window.convertPoint(toScreen: location(CGPoint(x: 100, y: 339)))) as? NSObject)
         XCTAssertEqual(element.value(forKey: "accessibilityRole") as? String, NSAccessibility.Role.checkBox.rawValue)
         XCTAssertEqual((element.value(forKey: "accessibilityValue") as? NSNumber)?.intValue, 1)
     }
