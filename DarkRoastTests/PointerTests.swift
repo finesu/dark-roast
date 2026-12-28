@@ -41,7 +41,7 @@ final class PointerTests: XCTestCase {
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
             listProcesses: { [unowned self] in listed }, terminate: { _ in .sent })
         pasteboard = .withUniqueName()
-        try await show(ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard), width: 340, height: 453)
+        try await showContent()
     }
 
     override func tearDown() async throws {
@@ -87,12 +87,23 @@ final class PointerTests: XCTestCase {
     func testTerminalWithoutACommandMovesTheWindow() async throws {
         brew.start()
         try await pause()
-        for y in stride(from: 350.0, through: 430, by: 10) {
-            let point = CGPoint(x: 170, y: y)
-            let drags = try await drags(at: point)
-            XCTAssertEqual(drags, 1, "\(y)")
-            XCTAssertEqual(cursor(at: point), .arrow, "\(y)")
-        }
+        try await checkTerminalWithoutACommand()
+    }
+
+    /// Expanding makes a new view for the command, and that one never had any.
+    func testTerminalExpandedWhileRunningMovesTheWindow() async throws {
+        brew.start()
+        try await pause()
+        for _ in 1...2 { _ = try await drags(at: Self.buttons["Terminal"]!) }
+        try await pause()
+        try await checkTerminalWithoutACommand()
+    }
+
+    func testTerminalOfAWindowOpenedWhileRunningMovesIt() async throws {
+        brew.start()
+        window.close()
+        try await showContent()
+        try await checkTerminalWithoutACommand()
     }
 
     func testLidLineMovesTheWindow() async throws {
@@ -239,6 +250,19 @@ final class PointerTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    private func showContent() async throws {
+        try await show(ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard), width: 340, height: 453)
+    }
+
+    private func checkTerminalWithoutACommand() async throws {
+        for y in stride(from: 350.0, through: 430, by: 10) {
+            let point = CGPoint(x: 170, y: y)
+            let drags = try await drags(at: point)
+            XCTAssertEqual(drags, 1, "\(y)")
+            XCTAssertEqual(cursor(at: point), .arrow, "\(y)")
+        }
+    }
 
     private func show(_ view: some View, width: CGFloat, height: CGFloat) async throws {
         window = PointerWindow(
