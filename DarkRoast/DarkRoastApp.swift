@@ -15,6 +15,8 @@ struct DarkRoastApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Dark Roast") { appDelegate.showAbout() }
+                Button("Check for Updates…") { appDelegate.updates.check() }
+                    .disabled(!appDelegate.updates.canCheck)
             }
         }
     }
