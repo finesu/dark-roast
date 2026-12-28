@@ -180,8 +180,16 @@ verify() {
     codesign --verify --strict "$(dmg)"
     xcrun stapler validate "$app"
     xcrun stapler validate "$(dmg)"
-    spctl --assess --type execute -vv "$app"
-    spctl --assess --type open --context context:primary-signature -vv "$(dmg)"
+    assess --type execute "$app"
+    assess --type open --context context:primary-signature "$(dmg)"
+}
+
+# With Gatekeeper off spctl accepts anything, so its exit code alone proves nothing.
+assess() {
+    local text
+    text=$(spctl --assess -vv "$@" 2>&1) || die "Gatekeeper refuses it: $text"
+    echo "$text"
+    grep -qx "source=Notarized Developer ID" <<<"$text" || die "Gatekeeper doesn't see it as notarized"
 }
 
 # Needs SPARKLE_PRIVATE_KEY. After the DMG is stapled: stapling changes the file, and so its signature and length.
