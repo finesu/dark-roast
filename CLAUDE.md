@@ -43,6 +43,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/Hint.swift`: the line under the controls. Pure.
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
+- `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document with light, dark and mono (clear and tinted) colors. Xcode also makes the plain icon for older macOS from it.
 - `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
