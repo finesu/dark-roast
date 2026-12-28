@@ -40,8 +40,8 @@ open "build/Build/Products/Debug/Dark Roast.app"
 ## Release
 
 1. In a PR raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, in both configurations of the app. Sparkle compares only the second one. The first release needs no change.
-2. After the merge: Actions > Release > Run workflow, on `main`. The environment `release` waits for an approval and holds the secrets.
-3. The result is a draft release with the DMG and `appcast.xml`. Read it, write the changelog in it and publish it by hand. Publishing makes the tag. A second run for the same version replaces the files of the draft.
+2. After the merge: Actions > Release > Run workflow, on `main`. The environment `release` waits for an approval and holds the secrets. Only Al approves a run. No Claude session does it, not through Al's `gh` either, on any machine.
+3. The result is a draft release with the DMG and `appcast.xml`. Publish it by hand, only after a green run and never while its title says NOT READY. Write the changelog in it first. Publishing makes the tag. A second run for the same version replaces the files of the draft.
 
 Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't fit. Every published release needs its `appcast.xml`, because the app always reads the one of the latest release.
 
