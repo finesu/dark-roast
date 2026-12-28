@@ -52,6 +52,27 @@ final class KeyboardFocusTests: XCTestCase {
         XCTAssertTrue(brew.isRunning)
     }
 
+    /// To Stop, because that one is always there. Not to Display off, which can take the place of Restart,
+    /// and not to Kill all after it.
+    func testFocusGoesFromRestartToStop() async throws {
+        for display in [DisplayMode.offNow, .auto] {
+            brew.settings.display = display
+            brew.start()
+            brew.settings.diskSleep.toggle()
+            try await pause()
+            let old = try XCTUnwrap(brew.run?.pid)
+            try await focusStart()
+            try await tab()
+            try await space()
+            XCTAssertNotEqual(try XCTUnwrap(brew.run?.pid), old)
+            let lines = brew.log.count
+            try await space()
+            await waitForStop()
+            XCTAssertNil(brew.killAllWarning)
+            XCTAssertEqual(brew.log.count, lines + 2, "Only the kill of Stop and the exit")
+        }
+    }
+
     func testStartAndStopTakeNoFocusFromOthers() async throws {
         try await focusHours()
         brew.start()

@@ -7,9 +7,9 @@ struct ContentView: View {
     var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isTypingHours: Bool
-    private enum MainButton { case start, stop }
+    private enum RunButton { case start, stop, restart }
     /// Set only by the keyboard: a click doesn't give a button the focus.
-    @FocusState private var focusedButton: MainButton?
+    @FocusState private var focusedButton: RunButton?
 
     private var theme: Theme { .of(colorScheme) }
 
@@ -142,6 +142,7 @@ struct ContentView: View {
             }
             if brew.needsRestart {
                 secondButton("Restart") { brew.restart() }
+                    .focused($focusedButton, equals: .restart)
             } else if brew.isRunning && brew.settings.display == .offNow {
                 secondButton("Display off") { brew.turnDisplayOff() }
             }
@@ -149,11 +150,13 @@ struct ContentView: View {
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
                 .help("Stops every caffeinate process of yours")
         }
-        // When the button with the focus is replaced, SwiftUI takes the focus away. That happens after `isRunning`
-        // has changed, and not always equally late, so the focus moves on only when it is really gone.
+        // When the button with the focus goes away, SwiftUI takes the focus from it. After Restart it even gives it to
+        // Kill all. That happens after `isRunning` has changed, and not always equally late, so the focus moves on
+        // only when it has really left the button.
         .onChange(of: focusedButton) { old, new in
-            let current = brew.isRunning ? MainButton.stop : .start
-            if new == nil, old != current { focusedButton = current }
+            let current = brew.isRunning ? RunButton.stop : .start
+            let isGone = old == .restart ? !brew.needsRestart : old != current
+            if new == nil, isGone { focusedButton = current }
         }
     }
 
