@@ -193,3 +193,32 @@ struct SingleClicksOnly: NSViewRepresentable {
         }
     }
 }
+
+/// Lets a held Space press a button only once. While the key is down, macOS sends it again and again, and each time
+/// it would press whatever button has the focus by then: Stop right after Start, or Kill all with a new list.
+/// The key up goes through, or the button would stay pressed.
+struct SinglePressesOnly: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Area() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Area: NSView {
+        private static let space: UInt16 = 49
+        private var monitor: Any?
+
+        /// It only watches the keys, like `SingleClicksOnly` the clicks.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let window = self?.window, event.window == window, event.isARepeat, event.keyCode == Self.space
+                else { return event }
+                let isTyping = (window.firstResponder as? NSTextView)?.isEditable == true
+                return isTyping ? event : nil
+            }
+        }
+    }
+}

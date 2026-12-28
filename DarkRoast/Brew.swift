@@ -11,14 +11,22 @@ final class Brew {
         let id: UUID
         let process: Process
         let settings: CaffeinateSettings
-        let startedAt = Date()
+        /// `caffeinate -t` doesn't count the time the Mac sleeps, and neither does this clock.
+        let started = SuspendingClock.now
         let pid: Int32
 
         /// The line under the title: the time so far, the limit if there is one, and the PID.
-        func summary(at now: Date) -> String {
-            let time = Self.clock(max(0, Int(now.timeIntervalSince(startedAt))))
-            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.seconds)
-            return "\(time)\(limit) · PID \(pid)"
+        func summary(at now: SuspendingClock.Instant) -> String {
+            let elapsed = max(0, Int(started.duration(to: now).components.seconds))
+            guard settings.limit != .none else { return "\(Self.clock(elapsed)) · PID \(pid)" }
+            // `caffeinate` lets the Mac sleep when the limit is over, but exits later: after 252 seconds with `-t 240`.
+            let limit = settings.limit.seconds
+            return "\(Self.clock(min(elapsed, limit))) of \(Self.clock(limit)) · PID \(pid)"
+        }
+
+        /// When the time in the summary changes next.
+        func nextSecond(after now: SuspendingClock.Instant) -> SuspendingClock.Instant {
+            started.advanced(by: .seconds(max(0, started.duration(to: now).components.seconds) + 1))
         }
 
         /// 65 is "01:05" and 3665 is "1:01:05".
@@ -49,6 +57,8 @@ final class Brew {
     private(set) var log: [Line] = []
     /// The processes of other apps that Kill all would end too. Nil when there is nothing to confirm.
     private(set) var killAllWarning: [CaffeinateProcess]?
+    /// The warning came back after a confirmation, because its list had a new process.
+    private(set) var killAllListChanged = false
 
     private let caffeinate: URL
     private let pmset: URL
@@ -181,8 +191,10 @@ final class Brew {
         killAll(unlessNewSince: [])
     }
 
-    func confirmKillAll() {
-        guard let shown = killAllWarning else { return }
+    /// `shown` is the list on the card that was pressed. The card can be behind `killAllWarning`: a press that waited
+    /// while the app was busy was made for the old list.
+    func confirmKillAll(shown: [CaffeinateProcess]) {
+        guard killAllWarning != nil else { return }
         killAllWarning = nil
         killAll(unlessNewSince: shown)
     }
@@ -205,6 +217,7 @@ final class Brew {
         let agreed = Set(shown.map(\.id))
         if foreign.contains(where: { !agreed.contains($0.id) }) {
             killAllWarning = foreign
+            killAllListChanged = !shown.isEmpty
         } else {
             end(targets)
         }

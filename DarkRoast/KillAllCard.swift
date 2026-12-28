@@ -3,14 +3,18 @@ import SwiftUI
 /// Takes the place of the button row when Kill all would also end processes that other apps started.
 struct KillAllCard: View {
     let processes: [CaffeinateProcess]
+    let listChanged: Bool
     let theme: Theme
     let cancel: () -> Void
-    let confirm: () -> Void
+    /// Gets the list that this card shows.
+    let confirm: ([CaffeinateProcess]) -> Void
+    private enum CardButton { case cancel, killAll }
+    @FocusState private var focusedButton: CardButton?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Self.title(count: processes.count))
+                Text(Self.title(count: processes.count, listChanged: listChanged))
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Self.lines(processes), id: \.self) { line in
@@ -23,10 +27,12 @@ struct KillAllCard: View {
             HStack(spacing: 8) {
                 Button("Cancel", action: cancel)
                     .keyboardShortcut(.cancelAction)
+                    .focused($focusedButton, equals: .cancel)
                     .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: true, height: 34))
-                Button("Kill all", action: confirm)
+                Button("Kill all") { confirm(processes) }
                     .buttonStyle(BoxButtonStyle(
                         fill: Theme.danger, text: .white, border: .clear, isWide: true, isBold: true, height: 34))
+                    .focused($focusedButton, equals: .killAll)
             }
         }
         .padding(12)
@@ -35,10 +41,19 @@ struct KillAllCard: View {
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Confirm Kill all")
+        // The red button was pressed for the old list. With the focus still on it, one more Space would confirm
+        // the new one before anyone could read it.
+        .onChange(of: processes) {
+            if focusedButton == .killAll { focusedButton = .cancel }
+        }
     }
 
-    static func title(count: Int) -> String {
-        count == 1
+    static func title(count: Int, listChanged: Bool) -> String {
+        if listChanged {
+            return "The list has changed, so nothing was stopped. It now has "
+                + (count == 1 ? "a process that another app started:" : "\(count) processes that other apps started:")
+        }
+        return count == 1
             ? "This also stops a process that another app started, possibly Claude Code:"
             : "This also stops \(count) processes that other apps started, possibly Claude Code:"
     }

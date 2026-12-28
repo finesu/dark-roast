@@ -115,8 +115,10 @@ final class KillAllTests: XCTestCase {
     func testNewProcessBringsTheCardBack() async throws {
         let first = try startStranger()
         brew.killAll()
+        XCTAssertFalse(brew.killAllListChanged)
         let second = try startStranger()
         brew.confirmKillAll()
+        XCTAssertTrue(brew.killAllListChanged)
         XCTAssertEqual(
             Set(brew.killAllWarning?.map(\.pid) ?? []), [first.processIdentifier, second.processIdentifier])
         try await settle()
@@ -126,6 +128,38 @@ final class KillAllTests: XCTestCase {
         brew.confirmKillAll()
         await waitForLines(2)
         XCTAssertEqual(texts.last, "2 processes stopped")
+    }
+
+    /// The second press was made before the card showed the new list.
+    func testOnlyTheListOnTheCardIsConfirmed() async throws {
+        let first = try startStranger()
+        brew.killAll()
+        let old = try XCTUnwrap(brew.killAllWarning)
+        let second = try startStranger()
+        let pids: Set = [first.processIdentifier, second.processIdentifier]
+        for _ in 0..<2 {
+            brew.confirmKillAll(shown: old)
+            XCTAssertEqual(Set(brew.killAllWarning?.map(\.pid) ?? []), pids)
+            XCTAssertTrue(brew.killAllListChanged)
+            XCTAssertEqual(signaled, [])
+        }
+        brew.confirmKillAll(shown: try XCTUnwrap(brew.killAllWarning))
+        XCTAssertNil(brew.killAllWarning)
+        await waitForLines(2)
+        XCTAssertEqual(Set(signaled), pids)
+    }
+
+    func testCardOpenedAgainAfterCancelIsAFirstOne() async throws {
+        madeUp = [made(pid: 1, arguments: ["caffeinate"])]
+        brew.killAll()
+        madeUp.append(made(pid: 2, arguments: ["caffeinate"]))
+        brew.confirmKillAll()
+        XCTAssertTrue(brew.killAllListChanged)
+        brew.cancelKillAll()
+        brew.killAll()
+        XCTAssertEqual(brew.killAllWarning, madeUp)
+        XCTAssertFalse(brew.killAllListChanged)
+        XCTAssertEqual(signaled, [])
     }
 
     /// A stranger that got the PID of one from the card is a new process.
@@ -423,9 +457,17 @@ final class KillAllTests: XCTestCase {
 
     func testCardText() {
         XCTAssertEqual(
-            KillAllCard.title(count: 1), "This also stops a process that another app started, possibly Claude Code:")
+            KillAllCard.title(count: 1, listChanged: false),
+            "This also stops a process that another app started, possibly Claude Code:")
         XCTAssertEqual(
-            KillAllCard.title(count: 2), "This also stops 2 processes that other apps started, possibly Claude Code:")
+            KillAllCard.title(count: 2, listChanged: false),
+            "This also stops 2 processes that other apps started, possibly Claude Code:")
+        XCTAssertEqual(
+            KillAllCard.title(count: 1, listChanged: true),
+            "The list has changed, so nothing was stopped. It now has a process that another app started:")
+        XCTAssertEqual(
+            KillAllCard.title(count: 2, listChanged: true),
+            "The list has changed, so nothing was stopped. It now has 2 processes that other apps started:")
         let processes = (1...5).map { made(pid: $0, arguments: ["/usr/bin/caffeinate", "-t", "300"]) }
         XCTAssertEqual(KillAllCard.lines(Array(processes.prefix(1))), ["1 caffeinate -t 300"])
         XCTAssertEqual(KillAllCard.lines(Array(processes.prefix(3))).count, 3)
@@ -541,4 +583,9 @@ final class KillAllTests: XCTestCase {
         }
         XCTFail("Waited 5 seconds for: \(what). The pane: \(texts)", file: file, line: line)
     }
+}
+
+private extension Brew {
+    /// A press on a card that shows the latest list.
+    func confirmKillAll() { confirmKillAll(shown: killAllWarning ?? []) }
 }

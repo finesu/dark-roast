@@ -7,6 +7,9 @@ struct ContentView: View {
     var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isTypingHours: Bool
+    private enum RunButton { case start, stop, restart, displayOff }
+    /// Set only by the keyboard: a click doesn't give a button the focus.
+    @FocusState private var focusedButton: RunButton?
 
     private var theme: Theme { .of(colorScheme) }
 
@@ -58,10 +61,7 @@ struct ContentView: View {
 
     @ViewBuilder private var summary: some View {
         if let run = brew.run {
-            // Redraws only this text, once a second, and only while the window is open.
-            TimelineView(.periodic(from: run.startedAt, by: 1)) { timeline in
-                Text(run.summary(at: timeline.date))
-            }
+            RunSummary(run: run)
         } else {
             Text("Your Mac can sleep as usual")
         }
@@ -116,7 +116,8 @@ struct ContentView: View {
         VStack(spacing: 0) {
             if let processes = brew.killAllWarning {
                 KillAllCard(
-                    processes: processes, theme: theme, cancel: brew.cancelKillAll, confirm: brew.confirmKillAll)
+                    processes: processes, listChanged: brew.killAllListChanged, theme: theme,
+                    cancel: brew.cancelKillAll, confirm: brew.confirmKillAll)
                     // Closing the window with the card open is a Cancel too.
                     .onDisappear { brew.cancelKillAll() }
             } else {
@@ -124,6 +125,14 @@ struct ContentView: View {
             }
         }
         .background(SingleClicksOnly())
+        .background(SinglePressesOnly())
+    }
+
+    /// Start and Stop are never there together, and neither are the two that can follow Stop.
+    private var mainRunButton: RunButton { brew.isRunning ? .stop : .start }
+    private var secondRunButton: RunButton? {
+        if brew.needsRestart { return .restart }
+        return brew.isRunning && brew.settings.display == .offNow ? .displayOff : nil
     }
 
     private var buttons: some View {
@@ -131,17 +140,27 @@ struct ContentView: View {
             // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
             if brew.isRunning {
                 mainButton("Stop") { brew.stop() }
+                    .focused($focusedButton, equals: .stop)
             } else {
                 mainButton("Start") { brew.start() }
+                    .focused($focusedButton, equals: .start)
             }
-            if brew.needsRestart {
+            if secondRunButton == .restart {
                 secondButton("Restart") { brew.restart() }
-            } else if brew.isRunning && brew.settings.display == .offNow {
+                    .focused($focusedButton, equals: .restart)
+            } else if secondRunButton == .displayOff {
                 secondButton("Display off") { brew.turnDisplayOff() }
+                    .focused($focusedButton, equals: .displayOff)
             }
             Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
                 .help("Stops every caffeinate process of yours")
+        }
+        // When the button with the focus goes away, SwiftUI takes the focus from it. After Restart and Display off it
+        // even gives it to Kill all. That happens after `isRunning` has changed, and not always equally late, so the focus moves on
+        // only when it has really left the button.
+        .onChange(of: focusedButton) { old, new in
+            if new == nil, old != mainRunButton, old != secondRunButton { focusedButton = mainRunButton }
         }
     }
 
@@ -154,5 +173,24 @@ struct ContentView: View {
     private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true))
+    }
+}
+
+/// Redraws only this text, once a second, and only while the window is open.
+/// `TimelineView` would tick by the wall clock. The time in the text comes from another one, and as they drift apart,
+/// some seconds would be shown twice or not at all.
+private struct RunSummary: View {
+    let run: Brew.Run
+    @State private var now = SuspendingClock.now
+
+    var body: some View {
+        Text(run.summary(at: now))
+            .task(id: run.id) {
+                now = .now
+                while !Task.isCancelled {
+                    try? await Task.sleep(until: run.nextSecond(after: .now), clock: .suspending)
+                    now = .now
+                }
+            }
     }
 }

@@ -16,6 +16,21 @@ Test (opens the app for a moment, because the tests run inside it):
 xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build test
 ```
 
+Test the keyboard focus. These tests are skipped unless Keyboard navigation is on in System Settings > Keyboard and the app is in front. They take the keyboard for about a minute, so don't use the Mac meanwhile. The command brings the app to the front by its PID once the tests have started. Don't use `open` for that: if the tests are already over, it starts a normal copy with your own settings.
+
+```bash
+xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build build-for-testing && (
+  set -o pipefail
+  xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build -only-testing:DarkRoastTests/KeyboardFocusTests test-without-building | while IFS= read -r line; do
+    printf '%s\n' "$line"
+    if [[ $line == "Test Suite 'KeyboardFocusTests' started"* ]]; then
+      pid=$(pgrep -nf "$PWD/build/Build/Products/Debug/Dark Roast.app/Contents/MacOS/Dark Roast")
+      osascript -l JavaScript -e "ObjC.import('AppKit'); \$.NSRunningApplication.runningApplicationWithProcessIdentifier($pid).activateWithOptions(0)"
+    fi
+  done
+)
+```
+
 Open the built app:
 
 ```bash
@@ -44,7 +59,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
 - `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document. The default look is dark on purpose, the same as the dark one, and clear and tinted have mono colors. Xcode also makes the plain icon for older macOS from it.
-- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.
