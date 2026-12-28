@@ -56,7 +56,8 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
 - `-d` and `pmset displaysleepnow` never appear together.
 - Commit no development team id and no `xcuserdata`.
-- The only network calls are Sparkle's update check and download. No analytics, no admin rights.
+- The only network calls are Sparkle's update check and download. No analytics.
+- The app itself never asks for admin rights. Sparkle may ask for an administrator password, only after a click to install, when it can't replace the app otherwise.
 - An update never quits the app by itself, because `caffeinate` would stop with it. Sparkle installs it after the user quits, or after a click on Install and Relaunch. Don't call `immediateInstallationBlock`.
 - The updater doesn't start while the unit tests run: they run inside the app, and its first check starts right after launch. Tests use `EngineStandIn`.
 - To try updates for real, use a copy of the Release build with its own bundle id, feed and throwaway key, signed again ad hoc. Never use the real key for tests. It is in the login Keychain, account `dark-roast`, and never goes into a file, the output or git.
