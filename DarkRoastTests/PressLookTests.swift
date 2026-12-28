@@ -13,6 +13,7 @@ final class PressLookTests: XCTestCase {
     private var window: NSWindow!
     private var main: PressLook!
     private var second: PressLook!
+    private var haptics = 0
 
     override func setUp() async throws {
         brew = Brew(
@@ -25,7 +26,8 @@ final class PressLookTests: XCTestCase {
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: ContentView(
-            brew: brew, power: PowerSource(), pasteboard: pasteboard, mainLook: main, secondLook: second))
+            brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: { [unowned self] in haptics += 1 },
+            mainLook: main, secondLook: second))
         window.orderBack(nil)
         try await pause()
     }
@@ -84,6 +86,7 @@ final class PressLookTests: XCTestCase {
             try await pause()
             XCTAssertFalse(main.isDown)
         }
+        XCTAssertEqual(haptics, 2)
     }
 
     /// The press is posted together with its release, as a tap is.
@@ -107,6 +110,7 @@ final class PressLookTests: XCTestCase {
         try await pause()
         XCTAssertFalse(main.isDown)
         XCTAssertFalse(brew.isRunning)
+        XCTAssertEqual(haptics, 0)
     }
 
     // MARK: The button changes while it is held

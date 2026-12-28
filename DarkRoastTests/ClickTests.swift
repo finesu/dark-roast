@@ -32,7 +32,7 @@ final class ClickTests: XCTestCase {
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.title = "Click test"
-        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard))
+        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: {}))
         window.orderBack(nil)
         try await pause()
     }

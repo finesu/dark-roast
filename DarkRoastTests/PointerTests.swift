@@ -248,7 +248,7 @@ final class PointerTests: XCTestCase {
     }
 
     private func showContent() async throws {
-        try await show(ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard), width: 340, height: 453)
+        try await show(ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: {}), width: 340, height: 453)
     }
 
     private func checkTerminalWithoutACommand() async throws {

@@ -5,6 +5,8 @@ struct ContentView: View {
     let power: PowerSource
     /// Tests pass their own, so they never touch the user's clipboard.
     var pasteboard = NSPasteboard.general
+    /// A light tap in the trackpad.
+    var haptic = { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
     /// Start and Stop share the first one, Restart and Display off the second. They are kept here because this view stays.
     @State var mainLook = PressLook()
     @State var secondLook = PressLook()
@@ -142,10 +144,10 @@ struct ContentView: View {
         HStack(spacing: 8) {
             // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
             if brew.isRunning {
-                mainButton("Stop") { brew.stop() }
+                mainButton("Stop") { brew.stop(); haptic() }
                     .focused($focusedButton, equals: .stop)
             } else {
-                mainButton("Start") { brew.start() }
+                mainButton("Start") { brew.start(); haptic() }
                     .focused($focusedButton, equals: .start)
             }
             if secondRunButton == .restart {
