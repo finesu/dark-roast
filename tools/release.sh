@@ -228,21 +228,27 @@ start_check() {
 }
 
 # Needs GH_TOKEN and GITHUB_SHA. Fills the draft of this version, or makes it. Never touches a published release.
+# Uploads can stop halfway, so the title warns until both files are there. Running it again repairs the draft.
 draft() {
-    local version tag found
+    local version tag found warning feed=$work/updates/appcast.xml expected actual
     version=$(info CFBundleShortVersionString)
     tag=v$version
+    warning="NOT READY, don't publish: $name $version"
     found=$(gh api --paginate --slurp "repos/$repo/releases?per_page=100" \
         | jq -r --arg tag "$tag" 'add[] | select(.tag_name == $tag) | if .draft then "draft" else "published" end')
     case $found in
-        "") gh release create "$tag" --repo "$repo" --draft --target "$GITHUB_SHA" --title "$name $version" --notes "" \
-                "$(dmg)" "$work/updates/appcast.xml" ;;
-        draft)
-            gh release edit "$tag" --repo "$repo" --target "$GITHUB_SHA"
-            gh release upload "$tag" --repo "$repo" --clobber "$(dmg)" "$work/updates/appcast.xml" ;;
+        "") gh release create "$tag" --repo "$repo" --draft --title "$warning" --notes "" ;;
+        draft) gh release edit "$tag" --repo "$repo" --title "$warning" ;;
         published) die "$tag is already published" ;;
         *) die "there is more than one release for $tag" ;;
     esac
+    gh release upload "$tag" --repo "$repo" --clobber "$(dmg)" "$feed"
+    expected=$(printf '%s %s uploaded\n' "$(basename "$(dmg)")" "$(stat -f %z "$(dmg)")" appcast.xml "$(stat -f %z "$feed")" | sort)
+    actual=$(gh release view "$tag" --repo "$repo" --json assets --jq '.assets[] | "\(.name) \(.size) \(.state)"' | sort)
+    [[ $actual == "$expected" ]] || die "the draft has other files than expected:"$'\n'"$actual"
+    # GitHub may refuse the commit when it changes a workflow. The files are already there then, only the title warns.
+    gh release edit "$tag" --repo "$repo" --target "$GITHUB_SHA" --title "$name $version"
+    echo "The draft of $tag is ready"
 }
 
 case ${1:-} in
