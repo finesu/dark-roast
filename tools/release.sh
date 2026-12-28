@@ -164,7 +164,8 @@ make_dmg() {
     [[ -s $look/DS_Store && -s $look/background.tiff ]] || die "$look doesn't have DS_Store and background.tiff"
     mkdir -p "$stage" "$work/updates"
     ditto "$app" "$stage/$name.app"
-    ln -s /Applications "$stage/Applications"
+    # -n: on a second run it would follow the first link and write into the real /Applications.
+    ln -sfn /Applications "$stage/Applications"
     cp "$look/background.tiff" "$stage/.background.tiff"
     cp "$look/DS_Store" "$stage/.DS_Store"
     # ULFO is lzfse. macOS 14 opens it, and APFS too.
