@@ -139,24 +139,28 @@ final class UpdatesTests: XCTestCase {
         XCTAssertEqual(updater.value(forKey: "sessionInProgress") as? Bool, false)
     }
 
-    /// Outside the tests the app does start it. The variable is what tells the app that it is being tested.
-    func testLaunchStartsTheUpdaterOnlyOutsideTests() throws {
+    /// Only a Release build starts it, and not under test. The variable is what tells the app that it is being tested.
+    func testLaunchStartsTheUpdaterOnlyInReleaseAndOutsideTests() throws {
         let variable = "XCTestConfigurationFilePath"
         let value = try XCTUnwrap(ProcessInfo.processInfo.environment[variable])
+        defer { setenv(variable, value, 1) }
+        XCTAssertFalse(startsTheUpdater(isDebugBuild: true))
+        XCTAssertFalse(startsTheUpdater(isDebugBuild: false))
+
+        unsetenv(variable)
+        XCTAssertFalse(startsTheUpdater(isDebugBuild: true))
+        XCTAssertTrue(startsTheUpdater(isDebugBuild: false))
+        XCTAssertFalse(startsTheUpdater(), "The tests themselves are a Debug build")
+    }
+
+    private func startsTheUpdater(isDebugBuild: Bool = AppDelegate.isDebugBuild) -> Bool {
         let brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
             listProcesses: { [] }, terminate: { _ in .sent })
         let engine = EngineStandIn()
-        let delegate = AppDelegate(brew: brew, updates: Updates(engine: engine))
-        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
-
-        delegate.applicationDidFinishLaunching(launched)
-        XCTAssertFalse(engine.canCheck)
-
-        unsetenv(variable)
-        defer { setenv(variable, value, 1) }
-        delegate.applicationDidFinishLaunching(launched)
-        XCTAssertTrue(engine.canCheck)
+        let delegate = AppDelegate(brew: brew, updates: Updates(engine: engine), isDebugBuild: isDebugBuild)
+        delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        return engine.canCheck
     }
 
     func testMenuItemIsUnderAbout() throws {

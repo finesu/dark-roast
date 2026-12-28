@@ -7,11 +7,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Kept here and not in the window, because it has to be stopped on quit even when the window is closed.
     let brew: Brew
     let updates: Updates
+    private let isDebugBuild: Bool
 
-    init(brew: Brew, updates: Updates) {
+    /// The tests only run in Debug, so they pass `isDebugBuild` to see what a Release build does.
+    init(brew: Brew, updates: Updates, isDebugBuild: Bool = AppDelegate.isDebugBuild) {
         self.brew = brew
         self.updates = updates
+        self.isDebugBuild = isDebugBuild
     }
+
+    #if DEBUG
+    static let isDebugBuild = true
+    #else
+    static let isDebugBuild = false
+    #endif
 
     /// The one SwiftUI calls.
     convenience override init() {
@@ -51,8 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A Debug build has the same id, feed and key as the released app, so Sparkle would replace it with a release.
         // The unit tests run inside the app, and Sparkle's first check starts right after launch.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { updates.start() }
+        let isUnderTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        if !isDebugBuild && !isUnderTest { updates.start() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
