@@ -136,6 +136,19 @@ final class UpdatesTests: XCTestCase {
         XCTAssertFalse(menu.items[1].isEnabled)
     }
 
+    /// Sparkle's settings in the built app. A wrong address or key would cut every installed copy off from updates.
+    func testInfoPlistHasSparklesSettings() throws {
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        XCTAssertEqual(
+            info["SUFeedURL"] as? String, "https://github.com/finesu/dark-roast/releases/latest/download/appcast.xml")
+        XCTAssertEqual(info["SUPublicEDKey"] as? String, "DryGmoVB/5qWmyQtwavdpHNYPIgrvTTb8rhlury0dBo=")
+        XCTAssertEqual(info["SUVerifyUpdateBeforeExtraction"] as? Bool, true)
+        XCTAssertEqual(info["SUEnableSystemProfiling"] as? Bool, false)
+        XCTAssertEqual(info["SUEnableAutomaticChecks"] as? Bool, true)
+        XCTAssertEqual(info["SUAutomaticallyUpdate"] as? Bool, true)
+        XCTAssertNil(info["NSAppTransportSecurity"], "Only https")
+    }
+
     /// Clicks the second line, far from the box: all of the label has to work.
     func testClickOnTheLabelSwitchesTheChoice() async throws {
         let updates = Updates(engine: EngineStandIn())
