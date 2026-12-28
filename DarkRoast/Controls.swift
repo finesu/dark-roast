@@ -31,6 +31,7 @@ struct FlagTile: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .cursor(.pointingHand)
         .help(tooltip)
         .accessibilityLabel("\(flag), \(label)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -71,6 +72,7 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
                 .segment(isSelected: isSelected, theme: theme)
         }
         .buttonStyle(.plain)
+        .cursor(.pointingHand)
         .accessibilityLabel("\(name): \(label)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -114,6 +116,7 @@ struct BoxButtonStyle: ButtonStyle {
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
             .opacity(isEnabled ? 1 : 0.4)
             .contentShape(.rect)
+            .cursor(.pointingHand)
     }
 }
 
@@ -130,6 +133,7 @@ struct CheckboxStyle: ToggleStyle {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .cursor(.pointingHand)
         // VoiceOver reads a checkbox, not a button.
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.checkbox)
@@ -167,6 +171,9 @@ struct SingleClicksOnly: NSViewRepresentable {
         /// Whether the latest first click was in here. The buttons can make this area smaller, and then
         /// the second click lands on what has moved into their place.
         private var firstClickWasInside = false
+
+        /// It only watches. AppKit asks one view for the cursor, and that has to be `WindowDrag` behind this one.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

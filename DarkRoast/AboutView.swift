@@ -29,6 +29,7 @@ struct AboutView: View {
             Link(destination: URL(string: "https://dubenko.me")!) {
                 Text(verbatim: "dubenko.me").underline().foregroundStyle(theme.link)
             }
+            .cursor(.pointingHand)
             .lineHeight(20.3, natural: 17)
             .padding(.top, 10)
             Toggle(isOn: $updates.isOn) {
@@ -59,6 +60,7 @@ struct AboutView: View {
         // 38 for the title bar, which is transparent and lies over the content.
         .padding(EdgeInsets(top: 38 + 6, leading: 24, bottom: 24, trailing: 24))
         .frame(width: 300)
+        .movesWindow()
         .background(theme.background)
     }
 

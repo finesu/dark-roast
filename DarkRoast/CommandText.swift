@@ -52,6 +52,9 @@ final class CommandTextView: NSTextView, @preconcurrency NSLayoutManagerDelegate
     }
 
     func show(_ command: String) {
+        // Without a command there is nothing to select: no I-beam, and the window can be dragged by the line.
+        // A new view is selectable and empty, so this comes before the guard.
+        isSelectable = !command.isEmpty
         // Setting the same text again would drop the selection.
         guard command != string else { return }
         let paragraph = NSMutableParagraphStyle()

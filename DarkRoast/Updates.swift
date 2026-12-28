@@ -8,7 +8,7 @@ protocol UpdateEngine: AnyObject {
     var checksAutomatically: Bool { get set }
     var downloadsAutomatically: Bool { get set }
     var canCheck: Bool { get }
-    /// Called right after any of the three above changes.
+    /// Called after any of the three above has changed.
     var onChange: (() -> Void)? { get set }
     func start() throws
     func check()
@@ -69,13 +69,15 @@ final class Updates {
 /// Sparkle with its standard windows. `SPUStandardUpdaterController` would show an alert when it can't start.
 @MainActor
 final class SparkleEngine: UpdateEngine {
-    private let updater = SPUUpdater(
-        hostBundle: .main, applicationBundle: .main,
-        userDriver: SPUStandardUserDriver(hostBundle: .main, delegate: nil), delegate: nil)
+    private let updater: SPUUpdater
     private var observations: [NSKeyValueObservation] = []
     var onChange: (() -> Void)?
 
-    init() {
+    /// Sparkle keeps its settings under the bundle's id. Tests pass a bundle of their own.
+    init(bundle: Bundle = .main) {
+        updater = SPUUpdater(
+            hostBundle: bundle, applicationBundle: bundle,
+            userDriver: SPUStandardUserDriver(hostBundle: bundle, delegate: nil), delegate: nil)
         observations = [
             updater.observe(\.automaticallyChecksForUpdates) { [weak self] _, _ in self?.changed() },
             updater.observe(\.automaticallyDownloadsUpdates) { [weak self] _, _ in self?.changed() },
@@ -83,9 +85,10 @@ final class SparkleEngine: UpdateEngine {
         ]
     }
 
-    /// Sparkle changes these properties only on the main thread.
+    /// Not right away. When another copy of the app switches the checks on, Sparkle here reports that first and
+    /// only then works out the downloads again. In between it looks as if the user had switched the downloads off.
     private nonisolated func changed() {
-        MainActor.assumeIsolated { onChange?() }
+        DispatchQueue.main.async { [weak self] in self?.onChange?() }
     }
 
     var checksAutomatically: Bool {

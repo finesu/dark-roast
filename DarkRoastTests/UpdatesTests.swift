@@ -174,6 +174,111 @@ final class UpdatesTests: XCTestCase {
     }
 }
 
+/// The choice with the real Sparkle, never started. Its settings go under a made-up bundle id, not to the app's own.
+@MainActor
+final class SparkleSettingsTests: XCTestCase {
+    private static let bundleID = "io.github.finesu.dark-roast.tests"
+    private var bundle: Bundle!
+    private var window: NSWindow!
+
+    override func setUp() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).bundle")
+        let contents = url.appending(path: "Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info: [String: Any] = [
+            "CFBundleIdentifier": Self.bundleID, "SUEnableAutomaticChecks": true, "SUAutomaticallyUpdate": true,
+        ]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appending(path: "Info.plist"))
+        bundle = try XCTUnwrap(Bundle(url: url))
+        XCTAssertEqual(bundle.bundleIdentifier, Self.bundleID)
+        UserDefaults.standard.removePersistentDomain(forName: Self.bundleID)
+    }
+
+    override func tearDown() async throws {
+        window?.close()
+        UserDefaults.standard.removePersistentDomain(forName: Self.bundleID)
+        try FileManager.default.removeItem(at: bundle.bundleURL)
+    }
+
+    func testCheckboxGoesOffAndOnAgain() async throws {
+        let updates = Updates(engine: SparkleEngine(bundle: bundle))
+        try await clickThrough(updates, others: [])
+    }
+
+    /// Both copies of the app have the same settings, and each hears what the other one changes.
+    func testCheckboxGoesOffAndOnAgainWhileAnotherCopyIsOpen() async throws {
+        let updates = Updates(engine: SparkleEngine(bundle: bundle))
+        let other = Updates(engine: SparkleEngine(bundle: bundle))
+        try await clickThrough(updates, others: [other])
+    }
+
+    func testChoiceIsThereRightAfterARestart() async throws {
+        let updates = Updates(engine: SparkleEngine(bundle: bundle))
+        XCTAssertTrue(updates.isOn)
+        for isOn in [false, true] {
+            updates.isOn = isOn
+            XCTAssertEqual(Updates(engine: SparkleEngine(bundle: bundle)).isOn, isOn)
+        }
+    }
+
+    func testLastOfSeveralQuickChangesStays() async throws {
+        let updates = Updates(engine: SparkleEngine(bundle: bundle))
+        let other = Updates(engine: SparkleEngine(bundle: bundle))
+        for changes in [[false, true], [false, true, false], [true, false, true]] {
+            for isOn in changes { updates.isOn = isOn }
+            XCTAssertEqual(updates.isOn, changes.last)
+            try await pause()
+            XCTAssertEqual([updates.isOn, other.isOn], [changes.last, changes.last], "\(changes)")
+        }
+    }
+
+    /// Sparkle's own window has a checkbox for the downloads.
+    func testUntickingDownloadsInSparklesWindowSwitchesTheChoiceOff() async throws {
+        let engine = SparkleEngine(bundle: bundle)
+        let updates = Updates(engine: engine)
+        engine.downloadsAutomatically = false
+        try await pause()
+        XCTAssertFalse(updates.isOn)
+        XCTAssertFalse(engine.checksAutomatically)
+
+        updates.isOn = true
+        try await pause()
+        XCTAssertTrue(updates.isOn)
+        XCTAssertTrue(engine.downloadsAutomatically)
+    }
+
+    // MARK: Helpers
+
+    /// Off, on, off, on in About, and the same after it was closed and opened again.
+    private func clickThrough(_ updates: Updates, others: [Updates]) async throws {
+        let content = NSHostingView(rootView: AboutView(updates: updates))
+        window = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = content
+        window.setContentSize(content.fittingSize)
+        for round in 1...2 {
+            window.orderBack(nil)
+            try await pause()
+            for expected in [false, true, false, true] {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    NSApp.postEvent(try XCTUnwrap(NSEvent.mouseEvent(
+                        with: type, location: CGPoint(x: 100, y: window.contentLayoutRect.height - 317),
+                        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)),
+                        atStart: false)
+                }
+                try await pause()
+                for copy in [updates] + others { XCTAssertEqual(copy.isOn, expected, "round \(round)") }
+            }
+            window.close()
+        }
+    }
+
+    /// Enough for Sparkle to hear about the other copy's change.
+    private func pause() async throws { try await Task.sleep(for: .milliseconds(200)) }
+}
+
 private struct CheckboxProbe: View {
     @Bindable var updates: Updates
 

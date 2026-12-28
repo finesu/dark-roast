@@ -35,12 +35,14 @@ struct TerminalPane: View {
                 }
                 .headerButton()
             }
+            .cursor(.pointingHand)
             .accessibilityLabel("Terminal")
             .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
             Spacer()
             Button(action: copy) {
                 Text(showsCopied ? "Copied" : "Copy command").headerButton()
             }
+            .cursor(.pointingHand)
             .help("Copies the command without -w, which ties it to this app")
         }
         .buttonStyle(.plain)
