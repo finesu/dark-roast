@@ -49,6 +49,8 @@ final class Brew {
     private(set) var log: [Line] = []
     /// The processes of other apps that Kill all would end too. Nil when there is nothing to confirm.
     private(set) var killAllWarning: [CaffeinateProcess]?
+    /// The warning came back after a confirmation, because its list had a new process.
+    private(set) var killAllListChanged = false
 
     private let caffeinate: URL
     private let pmset: URL
@@ -205,6 +207,7 @@ final class Brew {
         let agreed = Set(shown.map(\.id))
         if foreign.contains(where: { !agreed.contains($0.id) }) {
             killAllWarning = foreign
+            killAllListChanged = !shown.isEmpty
         } else {
             end(targets)
         }

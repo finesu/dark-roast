@@ -3,6 +3,7 @@ import SwiftUI
 /// Takes the place of the button row when Kill all would also end processes that other apps started.
 struct KillAllCard: View {
     let processes: [CaffeinateProcess]
+    let listChanged: Bool
     let theme: Theme
     let cancel: () -> Void
     let confirm: () -> Void
@@ -10,7 +11,7 @@ struct KillAllCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Self.title(count: processes.count))
+                Text(Self.title(count: processes.count, listChanged: listChanged))
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Self.lines(processes), id: \.self) { line in
@@ -37,8 +38,12 @@ struct KillAllCard: View {
         .accessibilityLabel("Confirm Kill all")
     }
 
-    static func title(count: Int) -> String {
-        count == 1
+    static func title(count: Int, listChanged: Bool) -> String {
+        if listChanged {
+            return "The list has changed, so nothing was stopped. It now has "
+                + (count == 1 ? "a process that another app started:" : "\(count) processes that other apps started:")
+        }
+        return count == 1
             ? "This also stops a process that another app started, possibly Claude Code:"
             : "This also stops \(count) processes that other apps started, possibly Claude Code:"
     }

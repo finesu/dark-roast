@@ -116,7 +116,8 @@ struct ContentView: View {
         VStack(spacing: 0) {
             if let processes = brew.killAllWarning {
                 KillAllCard(
-                    processes: processes, theme: theme, cancel: brew.cancelKillAll, confirm: brew.confirmKillAll)
+                    processes: processes, listChanged: brew.killAllListChanged, theme: theme,
+                    cancel: brew.cancelKillAll, confirm: brew.confirmKillAll)
                     // Closing the window with the card open is a Cancel too.
                     .onDisappear { brew.cancelKillAll() }
             } else {
