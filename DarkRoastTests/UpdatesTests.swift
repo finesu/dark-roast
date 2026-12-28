@@ -125,42 +125,69 @@ final class UpdatesTests: XCTestCase {
         XCTAssertTrue(updates.isOn)
     }
 
-    /// The updater of the running app. Once started, Sparkle is always either able to check or in a session,
-    /// also while its first check runs. So this doesn't depend on when the test runs.
-    func testUpdaterOfTheRunningAppIsNotStarted() throws {
-        // SwiftUI keeps the app's delegate to itself, but About has the same `updates`.
-        try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu).performActionForItem(at: 0)
-        let about = try XCTUnwrap(NSApp.windows.first { $0.title == "About Dark Roast" })
-        defer { about.close() }
-        let updates = try XCTUnwrap(about.contentViewController as? NSHostingController<AboutView>).rootView.updates
-        let engine = try XCTUnwrap(Mirror(reflecting: updates).descendant("engine") as? SparkleEngine)
-        let updater = try XCTUnwrap(Mirror(reflecting: engine).descendant("updater") as? NSObject)
-        XCTAssertEqual(updater.value(forKey: "canCheckForUpdates") as? Bool, false)
-        XCTAssertEqual(updater.value(forKey: "sessionInProgress") as? Bool, false)
+    /// The tests themselves are a Debug build.
+    func testRunningAppHasNoSparkle() throws {
+        let (updates, engine) = try updatesOfTheRunningApp()
+        XCTAssertTrue(engine is DebugEngine)
+        XCTAssertFalse(updates.canCheck)
     }
 
-    /// Only a Release build starts it, and not under test. The variable is what tells the app that it is being tested.
-    func testLaunchStartsTheUpdaterOnlyInReleaseAndOutsideTests() throws {
+    /// They are the released app's settings too.
+    func testChoiceInTheRunningAppLeavesTheSavedSettingsAlone() throws {
+        let (updates, engine) = try updatesOfTheRunningApp()
+        // With Sparkle the lines below would change the user's own settings, so stop here.
+        _ = try XCTUnwrap(engine as? DebugEngine)
+        let saved = { ["SUEnableAutomaticChecks", "SUAutomaticallyUpdate"].map { UserDefaults.standard.object(forKey: $0) as? Bool } }
+        let before = saved()
+        XCTAssertTrue(updates.isOn)
+        for isOn in [false, true] {
+            updates.isOn = isOn
+            XCTAssertEqual(updates.isOn, isOn)
+            XCTAssertEqual(saved(), before)
+        }
+    }
+
+    func testOnlyAReleaseBuildHasSparkle() {
+        XCTAssertTrue(AppDelegate.isDebugBuild)
+        XCTAssertTrue(AppDelegate.updateEngine(isDebugBuild: true) is DebugEngine)
+        XCTAssertTrue(AppDelegate.updateEngine(isDebugBuild: false) is SparkleEngine)
+    }
+
+    func testDebugBuildCanNeverCheck() {
+        let updates = Updates(engine: DebugEngine())
+        updates.start()
+        updates.check()
+        XCTAssertFalse(updates.canCheck)
+        XCTAssertTrue(updates.isOn)
+    }
+
+    /// Outside the tests the app does start it. The variable is what tells the app that it is being tested.
+    func testLaunchStartsTheUpdaterOnlyOutsideTests() throws {
         let variable = "XCTestConfigurationFilePath"
         let value = try XCTUnwrap(ProcessInfo.processInfo.environment[variable])
-        defer { setenv(variable, value, 1) }
-        XCTAssertFalse(startsTheUpdater(isDebugBuild: true))
-        XCTAssertFalse(startsTheUpdater(isDebugBuild: false))
-
-        unsetenv(variable)
-        XCTAssertFalse(startsTheUpdater(isDebugBuild: true))
-        XCTAssertTrue(startsTheUpdater(isDebugBuild: false))
-        XCTAssertFalse(startsTheUpdater(), "The tests themselves are a Debug build")
-    }
-
-    private func startsTheUpdater(isDebugBuild: Bool = AppDelegate.isDebugBuild) -> Bool {
         let brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
             listProcesses: { [] }, terminate: { _ in .sent })
         let engine = EngineStandIn()
-        let delegate = AppDelegate(brew: brew, updates: Updates(engine: engine), isDebugBuild: isDebugBuild)
-        delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-        return engine.canCheck
+        let delegate = AppDelegate(brew: brew, updates: Updates(engine: engine))
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+
+        delegate.applicationDidFinishLaunching(launched)
+        XCTAssertFalse(engine.canCheck)
+
+        unsetenv(variable)
+        defer { setenv(variable, value, 1) }
+        delegate.applicationDidFinishLaunching(launched)
+        XCTAssertTrue(engine.canCheck)
+    }
+
+    /// SwiftUI keeps the app's delegate to itself, but About has the same `updates`.
+    private func updatesOfTheRunningApp() throws -> (Updates, UpdateEngine) {
+        try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu).performActionForItem(at: 0)
+        let about = try XCTUnwrap(NSApp.windows.first { $0.title == "About Dark Roast" })
+        defer { about.close() }
+        let updates = try XCTUnwrap(about.contentViewController as? NSHostingController<AboutView>).rootView.updates
+        return (updates, try XCTUnwrap(Mirror(reflecting: updates).descendant("engine") as? UpdateEngine))
     }
 
     func testMenuItemIsUnderAbout() throws {

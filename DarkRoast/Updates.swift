@@ -71,6 +71,17 @@ final class Updates {
     }
 }
 
+/// Sparkle's place in a Debug build. Never checks, and keeps the choice only until the app quits.
+@MainActor
+final class DebugEngine: UpdateEngine {
+    var checksAutomatically = true { didSet { onChange?() } }
+    var downloadsAutomatically = true { didSet { onChange?() } }
+    let canCheck = false
+    var onChange: (() -> Void)?
+    func start() {}
+    func check() {}
+}
+
 /// Sparkle with its standard windows. `SPUStandardUpdaterController` would show an alert when it can't start.
 @MainActor
 final class SparkleEngine: UpdateEngine {

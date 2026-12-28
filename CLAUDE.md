@@ -76,6 +76,6 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - The only network calls are Sparkle's update check and download. No analytics.
 - The app itself never asks for admin rights. Sparkle may ask for an administrator password, only after a click to install, when it can't replace the app otherwise.
 - An update never quits the app by itself, because `caffeinate` would stop with it. Sparkle installs it after the user quits, or after a click on Install and Relaunch. Don't call `immediateInstallationBlock`.
-- The updater starts only in a Release build. A Debug build has the same bundle id, feed and key, so a release would replace it. Its "Check for Updates…" stays disabled.
+- Only a Release build has Sparkle. A Debug build has the same bundle id, feed and key, so a release would replace it, and its choice would change the released app's settings. It gets `DebugEngine` instead: "Check for Updates…" stays disabled, and "Check for updates" is forgotten on quit.
 - The updater doesn't start while the unit tests run: they run inside the app, and its first check starts right after launch. Tests use `EngineStandIn`, or a `SparkleEngine` that is never started, with a bundle id of its own, so the app's saved settings stay as they are.
 - To try updates for real, use a copy of the Release build with its own bundle id, feed and throwaway key, signed again ad hoc. Never use the real key for tests. It is in the login Keychain, account `dark-roast`, and never goes into a file, the output or git.

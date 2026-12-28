@@ -7,13 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Kept here and not in the window, because it has to be stopped on quit even when the window is closed.
     let brew: Brew
     let updates: Updates
-    private let isDebugBuild: Bool
 
-    /// The tests only run in Debug, so they pass `isDebugBuild` to see what a Release build does.
-    init(brew: Brew, updates: Updates, isDebugBuild: Bool = AppDelegate.isDebugBuild) {
+    init(brew: Brew, updates: Updates) {
         self.brew = brew
         self.updates = updates
-        self.isDebugBuild = isDebugBuild
     }
 
     #if DEBUG
@@ -22,12 +19,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let isDebugBuild = false
     #endif
 
+    /// A Debug build has the same id, feed and key as the released app. With Sparkle it would be replaced by a release,
+    /// and its "Check for updates" would change the released app's choice.
+    static func updateEngine(isDebugBuild: Bool) -> UpdateEngine {
+        isDebugBuild ? DebugEngine() : SparkleEngine()
+    }
+
     /// The one SwiftUI calls.
     convenience override init() {
         self.init(brew: Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
             listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }),
-            updates: Updates(engine: SparkleEngine()))
+            updates: Updates(engine: Self.updateEngine(isDebugBuild: Self.isDebugBuild)))
     }
 
     static let mainWindowID = "main"
@@ -60,10 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // A Debug build has the same id, feed and key as the released app, so Sparkle would replace it with a release.
         // The unit tests run inside the app, and Sparkle's first check starts right after launch.
-        let isUnderTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        if !isDebugBuild && !isUnderTest { updates.start() }
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { updates.start() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
