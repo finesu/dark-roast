@@ -9,6 +9,7 @@ struct Theme {
     static let clay = Color(hex: 0xD97757)
     static let ivory = Color(hex: 0xFAF9F5)
     static let idleMug = Color(hex: 0x87867F)
+    static let checkbox = Color(hex: 0xB5532F)
     static let danger = Color(hex: 0xA8392B)
     static let terminalHeader = Color(hex: 0xB0AEA5)
     static let terminalCommand = Color(hex: 0x9C9A92)

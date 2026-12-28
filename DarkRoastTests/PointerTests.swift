@@ -186,8 +186,9 @@ final class PointerTests: XCTestCase {
     /// The link is not pressed, because that opens the browser.
     func testAbout() async throws {
         window.close()
-        let size = NSHostingController(rootView: AboutView()).view.fittingSize
-        try await show(AboutView(), width: size.width, height: size.height)
+        let about = AboutView(updates: Updates(engine: EngineStandIn()))
+        let size = NSHostingController(rootView: about).view.fittingSize
+        try await show(about, width: size.width, height: size.height)
         for y in [92.0, 171, 195, 230, size.height - 40, size.height - 8] {
             let drags = try await drags(at: CGPoint(x: 150, y: y))
             XCTAssertEqual(drags, 1, "\(y)")

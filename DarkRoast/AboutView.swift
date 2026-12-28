@@ -2,6 +2,7 @@ import SwiftUI
 
 /// What the About window shows. The window itself is made in `AppDelegate`.
 struct AboutView: View {
+    @Bindable var updates: Updates
     @Environment(\.colorScheme) private var colorScheme
 
     private var theme: Theme { .of(colorScheme) }
@@ -31,6 +32,17 @@ struct AboutView: View {
             .cursor(.pointingHand)
             .lineHeight(20.3, natural: 17)
             .padding(.top, 10)
+            Toggle(isOn: $updates.isOn) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Check for updates").lineHeight(20.3, natural: 17)
+                    Text("New versions download automatically")
+                        .font(.system(size: 12))
+                        .foregroundStyle(theme.muted)
+                        .lineHeight(17.4, natural: 15)
+                }
+            }
+            .toggleStyle(CheckboxStyle(theme: theme))
+            .padding(.top, 18)
             theme.line
                 .frame(height: 0.5)
                 .padding(.top, 20)

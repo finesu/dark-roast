@@ -1,6 +1,6 @@
 # Dark Roast
 
-A tiny macOS app for `caffeinate`. Swift and SwiftUI, macOS 14 or later, no third-party dependencies.
+A tiny macOS app for `caffeinate`. Swift and SwiftUI, macOS 14 or later. The only third-party dependency is Sparkle, for updates, pinned to an exact version.
 
 ## Commands
 
@@ -30,8 +30,10 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/CaffeinateProcess.swift`: the list of running `caffeinate` processes. Only reads.
 - `DarkRoast/KillAllCard.swift`: the warning in place of the buttons, when Kill all would end other apps' processes too.
 - `DarkRoast/AboutView.swift`: what the About window shows.
+- `DarkRoast/Updates.swift`: the "Check for updates" choice and the menu item, on top of Sparkle.
+- `Info.plist`: Sparkle's settings and the public key. Xcode merges it with the generated one. It stays outside `DarkRoast/`, or it would be copied as a resource.
 - `DarkRoast/ContentView.swift`: what the window shows.
-- `DarkRoast/Controls.swift`: the flag tile, the segmented row and the button style.
+- `DarkRoast/Controls.swift`: the flag tile, the segmented row, the checkbox and the button style.
 - `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.
@@ -55,4 +57,8 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
 - `-d` and `pmset displaysleepnow` never appear together.
 - Commit no development team id and no `xcuserdata`.
-- No network calls, no analytics, no admin rights.
+- The only network calls are Sparkle's update check and download. No analytics.
+- The app itself never asks for admin rights. Sparkle may ask for an administrator password, only after a click to install, when it can't replace the app otherwise.
+- An update never quits the app by itself, because `caffeinate` would stop with it. Sparkle installs it after the user quits, or after a click on Install and Relaunch. Don't call `immediateInstallationBlock`.
+- The updater doesn't start while the unit tests run: they run inside the app, and its first check starts right after launch. Tests use `EngineStandIn`.
+- To try updates for real, use a copy of the Release build with its own bundle id, feed and throwaway key, signed again ad hoc. Never use the real key for tests. It is in the login Keychain, account `dark-roast`, and never goes into a file, the output or git.
