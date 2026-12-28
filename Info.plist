@@ -10,6 +10,8 @@
 	<true/>
 	<key>SUEnableSystemProfiling</key>
 	<false/>
+	<key>SUPublicEDKey</key>
+	<string>DryGmoVB/5qWmyQtwavdpHNYPIgrvTTb8rhlury0dBo=</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
 </dict>
