@@ -12,6 +12,8 @@ final class HoursFieldTests: XCTestCase {
     private let oneHour = CGPoint(x: 168, y: 197)
     private let start = CGPoint(x: 70, y: 285)
 
+    /// What Kill all finds.
+    private var listed: [CaffeinateProcess] = []
     private var brew: Brew!
     private var window: NSWindow!
 
@@ -19,7 +21,7 @@ final class HoursFieldTests: XCTestCase {
         // Its caffeinate exits right away.
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
-            listProcesses: { [] }, terminate: { _ in .gone })
+            listProcesses: { [unowned self] in listed }, terminate: { _ in .gone })
         try await open()
     }
 
@@ -94,6 +96,23 @@ final class HoursFieldTests: XCTestCase {
         try await click(start)
         XCTAssertFalse(isTyping)
         XCTAssertEqual(brew.log.first?.text, "$ caffeinate -ims -t 21600 -w \(getpid()) & pmset displaysleepnow")
+    }
+
+    /// First it ends typing, as always. Only the next one is for the card.
+    func testEscapeWithTheCardOpen() async throws {
+        listed = [CaffeinateProcess(pid: 48107, parentPID: 1, userID: getuid(), arguments: nil, startedAt: 0)]
+        brew.killAll()
+        try await pause()
+        try await click(field)
+        try await type("6")
+        try await key("\u{1B}", code: 53)
+        XCTAssertFalse(isTyping)
+        XCTAssertNotNil(brew.killAllWarning)
+        XCTAssertEqual(brew.typedHours?.count, 6)
+
+        try await key("\u{1B}", code: 53)
+        XCTAssertNil(brew.killAllWarning)
+        XCTAssertEqual(brew.log, [])
     }
 
     /// The app's own window, because only that one is opened by SwiftUI.

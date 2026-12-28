@@ -22,6 +22,7 @@ struct KillAllCard: View {
             }
             HStack(spacing: 8) {
                 Button("Cancel", action: cancel)
+                    .keyboardShortcut(.cancelAction)
                     .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: true, height: 34))
                 Button("Kill all", action: confirm)
                     .buttonStyle(BoxButtonStyle(
