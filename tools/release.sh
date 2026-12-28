@@ -158,13 +158,33 @@ notarize_app() {
     xcrun stapler staple "$app"
 }
 
+# How the window looks comes from two files in git, so nothing here needs Finder. tools/make_dmg_layout.py makes DS_Store.
 make_dmg() {
-    local stage=$work/dmg
+    local stage=$work/dmg look=tools/dmg
+    [[ -s $look/DS_Store && -s $look/background.tiff ]] || die "$look doesn't have DS_Store and background.tiff"
     mkdir -p "$stage" "$work/updates"
     ditto "$app" "$stage/$name.app"
     ln -s /Applications "$stage/Applications"
+    cp "$look/background.tiff" "$stage/.background.tiff"
+    cp "$look/DS_Store" "$stage/.DS_Store"
     # ULFO is lzfse. macOS 14 opens it, and APFS too.
     hdiutil create -volname "$name" -srcfolder "$stage" -fs APFS -format ULFO "$(dmg)"
+    check_dmg
+}
+
+# Looks into the finished image: a DMG without its window would still pass every other check.
+check_dmg() {
+    local mount=$work/mounted
+    mkdir -p "$mount"
+    hdiutil attach "$(dmg)" -readonly -nobrowse -noautoopen -mountpoint "$mount" >/dev/null
+    trap 'hdiutil detach "$work/mounted" -force >/dev/null' EXIT
+    cmp "$mount/.DS_Store" tools/dmg/DS_Store || die "the DMG doesn't have the window's layout"
+    cmp "$mount/.background.tiff" tools/dmg/background.tiff || die "the DMG doesn't have the window's background"
+    [[ $(readlink "$mount/Applications") == /Applications ]] || die "the DMG has no link to Applications"
+    [[ $(diskutil info -plist "$mount" | plutil -extract VolumeName raw -o - -) == "$name" ]] \
+        || die "the volume isn't called $name, so Finder wouldn't find the background"
+    codesign --verify --deep --strict "$mount/$name.app"
+    echo "The DMG has its window"
 }
 
 sign_dmg() { codesign --sign "$identity" --timestamp "$(dmg)"; }
