@@ -112,8 +112,9 @@ struct ContentView: View {
                 onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart,
                 isTypingHours: isTypingHours))
             if Lid.exists {
-                Text("For here, not to go. Keep the lid open.")
-                    .foregroundStyle(brew.isRunning ? theme.text : theme.muted)
+                // One text of two parts, so VoiceOver reads it as one.
+                (Text("For here, not to go. ").foregroundStyle(brew.isRunning ? theme.text : theme.muted)
+                    + Text("Keep the lid open.").fontWeight(.semibold).foregroundStyle(theme.text))
                     .hintCard(.lid)
                     .accessibilityHint("Closing it usually puts your Mac to sleep")
             }
