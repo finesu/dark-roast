@@ -21,7 +21,7 @@ final class HoursFieldTests: XCTestCase {
         // Its caffeinate exits right away.
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
-            listProcesses: { [unowned self] in listed }, terminate: { _ in .gone })
+            listProcesses: { [unowned self] in listed }, terminate: { _ in .gone }, play: { _ in })
         try await open()
     }
 

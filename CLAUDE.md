@@ -49,6 +49,8 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `Info.plist`: Sparkle's settings and the public key. Xcode merges it with the generated one. It stays outside `DarkRoast/`, or it would be copied as a resource.
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row, the checkbox and the button style.
+- `DarkRoast/Sounds.swift`, `DarkRoast/steam-start.wav`, `DarkRoast/steam-stop.wav`: the two sounds and their player. `Brew` decides when they play.
+- `tools/make_sounds.py`: makes the two WAV files, the same ones on every run. Needs numpy. Not part of the app.
 - `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.

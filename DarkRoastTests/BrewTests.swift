@@ -386,7 +386,7 @@ final class BrewTests: XCTestCase {
         // Kill all has its own tests.
         let brew = Brew(
             caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), listProcesses: { [] },
-            terminate: { _ in .gone }, watchedPID: watchedPID)
+            terminate: { _ in .gone }, play: { _ in }, watchedPID: watchedPID)
         brews.append(brew)
         return brew
     }

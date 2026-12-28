@@ -26,7 +26,8 @@ final class KeyboardFocusTests: XCTestCase {
             terminate: { [unowned self] process in
                 signaled.append(process.pid)
                 return .gone
-            })
+            },
+            play: { _ in })
         pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)

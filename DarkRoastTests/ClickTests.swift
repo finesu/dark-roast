@@ -26,7 +26,7 @@ final class ClickTests: XCTestCase {
     override func setUp() async throws {
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
-            listProcesses: { [unowned self] in listed }, terminate: { _ in .sent })
+            listProcesses: { [unowned self] in listed }, terminate: { _ in .sent }, play: { _ in })
         pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)

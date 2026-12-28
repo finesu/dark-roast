@@ -39,7 +39,7 @@ final class PointerTests: XCTestCase {
     override func setUp() async throws {
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
-            listProcesses: { [unowned self] in listed }, terminate: { _ in .sent })
+            listProcesses: { [unowned self] in listed }, terminate: { _ in .sent }, play: { _ in })
         pasteboard = .withUniqueName()
         try await showContent()
     }

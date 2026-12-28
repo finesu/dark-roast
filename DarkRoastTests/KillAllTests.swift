@@ -496,7 +496,8 @@ final class KillAllTests: XCTestCase {
                 let result = answer ?? process.terminate()
                 if result == .sent { signaled.append(process.pid) }
                 return result
-            })
+            },
+            play: { _ in })
     }
 
     /// The line for exactly the signals that were sent.
