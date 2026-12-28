@@ -25,6 +25,8 @@ final class Updates {
     init(engine: UpdateEngine) {
         self.engine = engine
         engine.onChange = { [weak self] in self?.read() }
+        // Settings that disagree at launch go off, as if the choice had been on until now.
+        choice = engine.checksAutomatically
         read()
     }
 
@@ -55,13 +57,16 @@ final class Updates {
 
     private func read() {
         guard !isSwitching else { return }
+        let checks = engine.checksAutomatically, downloads = engine.downloadsAutomatically
         // Sparkle's update window has a checkbox of its own, only for downloading. When the user unticks it there,
         // "New versions download automatically" is no longer true, so the whole choice goes off.
-        if engine.checksAutomatically && !engine.downloadsAutomatically {
+        // Only when it was on, though. Otherwise another copy of the app is switching it on, and its second setting
+        // hasn't arrived yet. Writing now would undo that, so wait for the next change.
+        if checks && !downloads && choice {
             isOn = false
             return
         }
-        choice = engine.checksAutomatically
+        choice = checks && downloads
         canCheck = engine.canCheck
     }
 }

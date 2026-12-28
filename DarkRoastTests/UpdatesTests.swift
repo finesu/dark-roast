@@ -66,6 +66,40 @@ final class UpdatesTests: XCTestCase {
         XCTAssertFalse(engine.checksAutomatically)
     }
 
+    /// Another copy of the app switches the choice on. Its two settings arrive one after the other.
+    func testHalfWrittenChoiceOfAnotherCopyDoesNotSwitchItOff() {
+        let engine = EngineStandIn()
+        let updates = Updates(engine: engine)
+        // The second round is the same again, after this copy has seen both settings on.
+        for round in 1...2 {
+            engine.downloadsAutomatically = false
+            XCTAssertFalse(updates.isOn, "round \(round)")
+            XCTAssertFalse(engine.checksAutomatically, "round \(round)")
+
+            engine.checksAutomatically = true
+            engine.canCheck.toggle()
+            XCTAssertFalse(updates.isOn, "round \(round)")
+            XCTAssertEqual(updates.canCheck, engine.canCheck, "round \(round)")
+            XCTAssertTrue(engine.checksAutomatically, "round \(round): it belongs to the other copy")
+
+            engine.downloadsAutomatically = true
+            XCTAssertTrue(updates.isOn, "round \(round)")
+            XCTAssertTrue(engine.checksAutomatically, "round \(round)")
+        }
+    }
+
+    /// The other copy was killed between its two writes.
+    func testChoiceThatStaysHalfWrittenGoesOffAtTheNextLaunch() {
+        let engine = EngineStandIn(checks: false, downloads: false)
+        let updates = Updates(engine: engine)
+        engine.checksAutomatically = true
+        XCTAssertFalse(updates.isOn)
+        XCTAssertTrue(engine.checksAutomatically)
+
+        XCTAssertFalse(Updates(engine: engine).isOn)
+        XCTAssertFalse(engine.checksAutomatically)
+    }
+
     func testManualCheckWorksWithTheChoiceOff() {
         let engine = EngineStandIn(checks: false)
         let updates = Updates(engine: engine)
@@ -246,6 +280,22 @@ final class SparkleSettingsTests: XCTestCase {
         try await pause()
         XCTAssertTrue(updates.isOn)
         XCTAssertTrue(engine.downloadsAutomatically)
+    }
+
+    func testUntickingDownloadsInSparklesWindowSwitchesAnotherCopyOffToo() async throws {
+        let engine = SparkleEngine(bundle: bundle)
+        let updates = Updates(engine: engine)
+        let other = Updates(engine: SparkleEngine(bundle: bundle))
+        for _ in 1...2 {
+            engine.downloadsAutomatically = false
+            try await pause()
+            XCTAssertEqual([updates.isOn, other.isOn], [false, false])
+            XCTAssertFalse(engine.checksAutomatically)
+
+            updates.isOn = true
+            try await pause()
+            XCTAssertEqual([updates.isOn, other.isOn], [true, true])
+        }
     }
 
     // MARK: Helpers
