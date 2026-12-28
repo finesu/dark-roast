@@ -65,22 +65,24 @@ final class Brew {
     /// Not private, so a test can check which list the app uses. It only reads.
     let listProcesses: () throws -> [CaffeinateProcess]
     private let terminate: (CaffeinateProcess) -> CaffeinateProcess.Signal
+    private let play: (Sound) -> Void
     private let watchedPID: Int32
     private var isKillingAll = false
     private var nextLineID = 0
 
-    /// The programs, the list and the signal have no default values, so a test can't turn the display off
-    /// or end other apps' processes by accident.
+    /// The programs, the list, the signal and the sound have no default values, so a test can't turn the display off,
+    /// end other apps' processes or play aloud by accident.
     /// `caffeinate` watches this app, so it ends by itself when the app crashes or is force-quit.
     init(
         caffeinate: URL, pmset: URL, listProcesses: @escaping () throws -> [CaffeinateProcess],
-        terminate: @escaping (CaffeinateProcess) -> CaffeinateProcess.Signal,
+        terminate: @escaping (CaffeinateProcess) -> CaffeinateProcess.Signal, play: @escaping (Sound) -> Void,
         watchedPID: Int32 = ProcessInfo.processInfo.processIdentifier
     ) {
         self.caffeinate = caffeinate
         self.pmset = pmset
         self.listProcesses = listProcesses
         self.terminate = terminate
+        self.play = play
         self.watchedPID = watchedPID
     }
 
@@ -136,6 +138,7 @@ final class Brew {
         self.run = run
         printOutput("[1] \(run.pid)")
         if settings.display == .offNow { runDisplaySleep() }
+        play(.start)
     }
 
     /// Only sends the signal. The window goes to stopped when the process is really gone.
@@ -143,12 +146,14 @@ final class Brew {
         guard let run else { return }
         printCommand("kill \(run.pid)")
         end(run)
+        play(.stop)
     }
 
     func restart() {
         guard let run else { return }
         printCommand("kill \(run.pid)")
         end(run)
+        // Without the sound of Stop: `start` plays its own.
         // From here on the old process's exit belongs to no run, so it is ignored.
         self.run = nil
         start()
@@ -228,6 +233,7 @@ final class Brew {
         let signaled = results.filter { $0.signal == .sent }.map(\.process)
         if !signaled.isEmpty {
             printCommand("kill " + signaled.map { String($0.pid) }.joined(separator: " "))
+            play(.stop)
         } else if results.allSatisfy({ $0.signal == .gone }) {
             printOutput("Nothing to stop: no caffeinate of yours is running")
         }

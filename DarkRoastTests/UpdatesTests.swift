@@ -167,7 +167,7 @@ final class UpdatesTests: XCTestCase {
         let value = try XCTUnwrap(ProcessInfo.processInfo.environment[variable])
         let brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
-            listProcesses: { [] }, terminate: { _ in .sent })
+            listProcesses: { [] }, terminate: { _ in .sent }, play: { _ in })
         let engine = EngineStandIn()
         let delegate = AppDelegate(brew: brew, updates: Updates(engine: engine))
         let launched = Notification(name: NSApplication.didFinishLaunchingNotification)

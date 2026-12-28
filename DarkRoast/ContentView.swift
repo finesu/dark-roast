@@ -5,6 +5,11 @@ struct ContentView: View {
     let power: PowerSource
     /// Tests pass their own, so they never touch the user's clipboard.
     var pasteboard = NSPasteboard.general
+    /// A light tap in the trackpad.
+    var haptic = { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
+    /// Start and Stop share the first one, Restart and Display off the second. They are kept here because this view stays.
+    @State var mainLook = PressLook()
+    @State var secondLook = PressLook()
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isTypingHours: Bool
     private enum RunButton { case start, stop, restart, displayOff }
@@ -139,10 +144,10 @@ struct ContentView: View {
         HStack(spacing: 8) {
             // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
             if brew.isRunning {
-                mainButton("Stop") { brew.stop() }
+                mainButton("Stop") { brew.stop(); haptic() }
                     .focused($focusedButton, equals: .stop)
             } else {
-                mainButton("Start") { brew.start() }
+                mainButton("Start") { brew.start(); haptic() }
                     .focused($focusedButton, equals: .start)
             }
             if secondRunButton == .restart {
@@ -167,12 +172,13 @@ struct ContentView: View {
     private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(BoxButtonStyle(
-                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true))
+                fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true,
+                pressed: theme.buttonPressed, look: mainLook))
     }
 
     private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
-            .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true))
+            .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true, look: secondLook))
     }
 }
 

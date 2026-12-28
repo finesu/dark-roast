@@ -25,11 +25,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isDebugBuild ? DebugEngine() : SparkleEngine()
     }
 
+    /// The unit tests run inside the app.
+    static var isUnderTest: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
+
+    /// None in the app that the tests run in, so nothing they do there can be heard.
+    static func soundPlayer(isUnderTest: Bool) -> SoundPlayer? { isUnderTest ? nil : SoundPlayer() }
+
     /// The one SwiftUI calls.
     convenience override init() {
+        let player = Self.soundPlayer(isUnderTest: Self.isUnderTest)
         self.init(brew: Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
-            listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }),
+            listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() },
+            play: { player?.play($0) }),
             updates: Updates(engine: Self.updateEngine(isDebugBuild: Self.isDebugBuild)))
     }
 
@@ -63,8 +71,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // The unit tests run inside the app, and Sparkle's first check starts right after launch.
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { updates.start() }
+        // Sparkle's first check starts right after launch.
+        if !Self.isUnderTest { updates.start() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
