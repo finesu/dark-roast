@@ -141,6 +141,37 @@ final class KeyboardFocusTests: XCTestCase {
         XCTAssertEqual(signaled, [])
     }
 
+    // MARK: The card with a changed list
+
+    /// The second Space is a press of its own, made before anyone could read the new list.
+    func testSecondSpaceDoesNotConfirmAChangedList() async throws {
+        try await openCardAndFocusKillAll()
+        for pid in [Int32(48108), 48109] {
+            listed.append(Self.stranger(pid))
+            try await space(wait: 60)
+            XCTAssertEqual(brew.killAllWarning, listed)
+            try await space()
+            XCTAssertEqual(signaled, [])
+            // That was Cancel.
+            XCTAssertNil(brew.killAllWarning)
+            try await openCardAndFocusKillAll()
+        }
+    }
+
+    /// The focus leaves the red button after every change, not only the first one.
+    func testFocusLeavesKillAllEachTimeTheListChanges() async throws {
+        try await openCardAndFocusKillAll()
+        for pid in [Int32(48108), 48109] {
+            listed.append(Self.stranger(pid))
+            try await space()
+            XCTAssertEqual(brew.killAllWarning, listed)
+            // From Cancel back to the red button.
+            try await tab()
+        }
+        try await space()
+        XCTAssertEqual(signaled, listed.map(\.pid), "An unchanged list is confirmed")
+    }
+
     // MARK: Helpers
 
     private func openCardAndFocusKillAll() async throws {
