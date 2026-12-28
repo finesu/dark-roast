@@ -36,7 +36,9 @@ struct HoursField: View {
         // While typing, clicks go through to the field, so they can move the cursor.
         .overlay { FocusByClicks(isFocused: isFocused).allowsHitTesting(!isFocused.wrappedValue) }
         .cursor(.iBeam)
-        .help("Your own number of hours, 1 to 99")
+        // While typing it would only be in the way.
+        .hintCard(isFocused.wrappedValue ? nil : .hours)
+        .accessibilityHint("Your own number of hours, 1 to 99")
         .onChange(of: isFocused.wrappedValue) { _, isFocused in
             // Going back to a number that is already there selects it again.
             if isFocused, let hours { onType(hours) }

@@ -5,7 +5,8 @@ import SwiftUI
 struct FlagTile: View {
     let flag: String
     let label: String
-    let tooltip: String
+    let hint: ControlHint
+    let voiceOverHint: String
     @Binding var isOn: Bool
     let theme: Theme
 
@@ -31,7 +32,8 @@ struct FlagTile: View {
         }
         .buttonStyle(SubtlePressStyle(cornerRadius: 10))
         .cursor(.pointingHand)
-        .help(tooltip)
+        .hintCard(hint)
+        .accessibilityHint(voiceOverHint)
         .accessibilityLabel("\(flag), \(label)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
@@ -40,7 +42,7 @@ struct FlagTile: View {
 /// A label and a track with equal segments, one of them selected. The last one can be a view of its own.
 struct SegmentedRow<Value: Hashable, Last: View>: View {
     let name: String
-    let options: [(value: Value, label: String)]
+    let options: [(value: Value, label: String, hint: ControlHint)]
     @Binding var selection: Value
     /// The last view is in use, so it looks selected, although it may not be the choice yet.
     var isLastInUse = false
@@ -62,6 +64,7 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
             HStack(spacing: 0) {
                 ForEach(Array(options.enumerated()), id: \.element.value) { index, option in
                     segment(option.label, value: option.value, isLit: index == lit)
+                        .hintCard(option.hint)
                 }
                 last
             }

@@ -24,10 +24,14 @@ struct ContentView: View {
             tiles
             VStack(alignment: .leading, spacing: 8) {
                 SegmentedRow(
-                    name: "Display", options: [(.offNow, "Off now"), (.keepOn, "Keep on"), (.auto, "Auto")],
+                    name: "Display", options: [
+                        (.offNow, "Off now", .offNow), (.keepOn, "Keep on", .keepOn), (.auto, "Auto", .auto),
+                    ],
                     selection: $brew.settings.display, theme: theme) {}
                 SegmentedRow(
-                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h")],
+                    name: "Time", options: [
+                        (.none, "No limit", .noLimit), (.oneHour, "1 h", .oneHour), (.fiveHours, "5 h", .fiveHours),
+                    ],
                     selection: preset, isLastInUse: isTypingHours, theme: theme
                 ) {
                     HoursField(
@@ -44,6 +48,7 @@ struct ContentView: View {
         .font(.system(size: 13))
         .foregroundStyle(theme.text)
         .movesWindow()
+        .showsHintCards()
         .background(theme.background)
         // The title bar gets the same color as the content.
         .toolbarBackground(theme.background, for: .windowToolbar)
@@ -75,13 +80,16 @@ struct ContentView: View {
     private var tiles: some View {
         HStack(spacing: 8) {
             FlagTile(
-                flag: "-i", label: "Idle sleep", tooltip: "Prevent the system from idle sleeping",
+                flag: "-i", label: "Idle sleep", hint: .idleSleep,
+                voiceOverHint: "Prevent the system from idle sleeping",
                 isOn: $brew.settings.idleSleep, theme: theme)
             FlagTile(
-                flag: "-m", label: "Disk sleep", tooltip: "Prevent the disk from idle sleeping",
+                flag: "-m", label: "Disk sleep", hint: .diskSleep,
+                voiceOverHint: "Prevent the disk from idle sleeping",
                 isOn: $brew.settings.diskSleep, theme: theme)
             FlagTile(
-                flag: "-s", label: "Sleep on AC", tooltip: "Prevent system sleep. Works only on AC power",
+                flag: "-s", label: "Sleep on AC", hint: .systemSleep,
+                voiceOverHint: "Prevent system sleep. Works only on AC power",
                 isOn: $brew.settings.systemSleep, theme: theme)
         }
     }
@@ -106,7 +114,8 @@ struct ContentView: View {
             if Lid.exists {
                 Text("For here, not to go. Keep the lid open.")
                     .foregroundStyle(brew.isRunning ? theme.text : theme.muted)
-                    .help("Closing it usually puts your Mac to sleep")
+                    .hintCard(.lid)
+                    .accessibilityHint("Closing it usually puts your Mac to sleep")
             }
         }
         .font(.system(size: 12))
@@ -146,20 +155,25 @@ struct ContentView: View {
             if brew.isRunning {
                 mainButton("Stop") { brew.stop(); haptic() }
                     .focused($focusedButton, equals: .stop)
+                    .hintCard(.stop)
             } else {
                 mainButton("Start") { brew.start(); haptic() }
                     .focused($focusedButton, equals: .start)
+                    .hintCard(.start)
             }
             if secondRunButton == .restart {
                 secondButton("Restart") { brew.restart() }
                     .focused($focusedButton, equals: .restart)
+                    .hintCard(.restart)
             } else if secondRunButton == .displayOff {
                 secondButton("Display off") { brew.turnDisplayOff() }
                     .focused($focusedButton, equals: .displayOff)
+                    .hintCard(.displayOff)
             }
             Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
-                .help("Stops every caffeinate process of yours")
+                .hintCard(.killAll)
+                .accessibilityHint("Stops every caffeinate process of yours")
         }
         // When the button with the focus goes away, SwiftUI takes the focus from it. After Restart and Display off it
         // even gives it to Kill all. That happens after `isRunning` has changed, and not always equally late, so the focus moves on
