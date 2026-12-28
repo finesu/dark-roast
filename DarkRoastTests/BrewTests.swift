@@ -353,8 +353,8 @@ final class BrewTests: XCTestCase {
     private func makeBrew(caffeinate: URL = caffeinate, pmset: URL? = nil, watchedPID: Int32 = getpid()) throws -> Brew {
         // Kill all has its own tests.
         let brew = Brew(
-            caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), killall: Self.missing, listProcesses: { [] },
-            watchedPID: watchedPID)
+            caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), listProcesses: { [] },
+            terminate: { _ in .gone }, watchedPID: watchedPID)
         brews.append(brew)
         return brew
     }

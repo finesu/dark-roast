@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     convenience override init() {
         self.init(brew: Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
-            killall: URL(filePath: "/usr/bin/killall"), listProcesses: CaffeinateProcess.running))
+            listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }))
     }
 
     static let mainWindowID = "main"

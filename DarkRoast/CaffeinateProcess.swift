@@ -1,6 +1,6 @@
 import Foundation
 
-/// A running `caffeinate`, or a program that `killall caffeinate` would take for one.
+/// A running `caffeinate`, of any user.
 struct CaffeinateProcess: Equatable, Sendable {
     /// macOS reuses PIDs, so the start time belongs to it.
     struct ID: Hashable {
@@ -8,12 +8,22 @@ struct CaffeinateProcess: Equatable, Sendable {
         let startedAt: Int
     }
 
+    /// What came of the attempt to end a process.
+    enum Signal: Equatable {
+        case sent
+        /// It had ended before, so nothing was sent.
+        case gone
+        /// With the error number of `kill`.
+        case failed(Int32)
+    }
+
+    /// Any file can be named `caffeinate`, so the folder counts too.
+    static let program = "/usr/bin/caffeinate"
+
     let pid: Int32
     let parentPID: Int32
-    /// The real user ID, which `killall` goes by.
+    /// The real user ID: who started it.
     let userID: uid_t
-    /// The program file. Nil if macOS doesn't tell. Any file can be named `caffeinate`, so the folder counts too.
-    let path: String?
     /// The first one is the name it was started under. Nil when macOS doesn't tell, as for other users' processes.
     let arguments: [String]?
     /// In microseconds.
@@ -21,43 +31,53 @@ struct CaffeinateProcess: Equatable, Sendable {
 
     var id: ID { ID(pid: pid, startedAt: startedAt) }
 
-    var isCaffeinate: Bool { path == "/usr/bin/caffeinate" }
-
-    /// Whether `killall caffeinate` ends it. `killall` looks only at this user's processes, and not at the file
-    /// but at the name a process was started under, without the folder. That name can be anything.
-    /// If it can't be read, the answer is yes, unless the file is known to be another program.
-    var isMatchedByKillall: Bool {
-        guard userID == getuid() else { return false }
-        guard let startedAs = arguments?.first else { return path == nil || isCaffeinate }
-        return startedAs.split(separator: "/", omittingEmptySubsequences: false).last == "caffeinate"
-    }
+    var isMine: Bool { userID == getuid() }
 
     /// The command on one line, without the folder. Only for showing.
     var commandLine: String {
         (["caffeinate"] + (arguments ?? []).dropFirst()).joined(separator: " ")
             .split(whereSeparator: \.isNewline).joined(separator: " ")
     }
+
+    /// Asks the process to end, like `kill` in Terminal. Looks once more right before, because another program
+    /// may have got the PID by now. It can still ignore the signal, so `sent` doesn't mean that it is gone.
+    func terminate() -> Signal {
+        // 0 and below mean whole groups of processes, and 1 starts all the others.
+        guard pid > 1, pid != getpid() else { return .failed(EINVAL) }
+        guard Self.startTime(of: pid) == startedAt, Self.path(of: pid) == Self.program else { return .gone }
+        if kill(pid, SIGTERM) == 0 { return .sent }
+        return errno == ESRCH ? .gone : .failed(errno)
+    }
 }
 
 extension CaffeinateProcess {
-    /// Asks macOS for the list, the same way `ps` and `killall` do. Changes nothing.
+    /// Asks macOS for the list, the same way `ps` does. Changes nothing.
     static func running() throws -> [CaffeinateProcess] {
         var buffer = [UInt8](repeating: 0, count: try longestArguments())
         return try allProcesses().compactMap { info in
-            // A zombie has already ended. It only waits for its parent to notice.
-            guard info.kp_proc.p_stat != SZOMB else { return nil }
-            let started = info.kp_proc.p_un.__p_starttime
-            let userID = info.kp_eproc.e_pcred.p_ruid
             let pid = info.kp_proc.p_pid
-            let path = path(of: pid)
-            let arguments = userID == getuid() ? arguments(of: pid, buffer: &buffer) : nil
-            // It may have ended since the list was made. Then there is nothing to read.
-            if path == nil || arguments == nil, kill(pid, 0) != 0, errno == ESRCH { return nil }
-            let process = CaffeinateProcess(
-                pid: pid, parentPID: info.kp_eproc.e_ppid, userID: userID, path: path, arguments: arguments,
-                startedAt: Int(started.tv_sec) * 1_000_000 + Int(started.tv_usec))
-            return process.isCaffeinate || process.isMatchedByKillall ? process : nil
+            guard let startedAt = startTime(info), path(of: pid) == program else { return nil }
+            let userID = info.kp_eproc.e_pcred.p_ruid
+            return CaffeinateProcess(
+                pid: pid, parentPID: info.kp_eproc.e_ppid, userID: userID,
+                arguments: userID == getuid() ? arguments(of: pid, buffer: &buffer) : nil, startedAt: startedAt)
         }
+    }
+
+    private static func startTime(of pid: Int32) -> Int? {
+        var query = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        // Without such a process the call succeeds and returns nothing.
+        guard sysctl(&query, 4, &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        return startTime(info)
+    }
+
+    /// Nil for a zombie: it has already ended and only waits for its parent to notice.
+    private static func startTime(_ info: kinfo_proc) -> Int? {
+        guard info.kp_proc.p_stat != SZOMB else { return nil }
+        let time = info.kp_proc.p_un.__p_starttime
+        return Int(time.tv_sec) * 1_000_000 + Int(time.tv_usec)
     }
 
     private static func allProcesses() throws -> [kinfo_proc] {

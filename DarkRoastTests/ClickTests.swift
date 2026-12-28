@@ -4,7 +4,7 @@ import XCTest
 @testable import DarkRoast
 
 /// Presses the buttons of a real window: with mouse events, and as VoiceOver does it.
-/// `pmset` and `killall` are stand-ins that do nothing.
+/// `pmset` and the signal of Kill all are stand-ins that do nothing.
 @MainActor
 final class ClickTests: XCTestCase {
     /// The wide part of the button row. Start covers both halves. While running, Stop is on the left
@@ -16,7 +16,7 @@ final class ClickTests: XCTestCase {
 
     private let copy = CGPoint(x: 268, y: 330)
     private let killAll = CGPoint(x: 285, y: 285)
-    /// What Kill all finds. Made up, and `killall` does nothing here, so it stays in the list.
+    /// What Kill all finds. Made up, and nothing is signaled, so it stays in the list.
     private var listed: [CaffeinateProcess] = []
 
     private var brew: Brew!
@@ -26,7 +26,7 @@ final class ClickTests: XCTestCase {
     override func setUp() async throws {
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
-            killall: URL(filePath: "/usr/bin/true"), listProcesses: { [unowned self] in listed })
+            listProcesses: { [unowned self] in listed }, terminate: { _ in .sent })
         pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
@@ -91,7 +91,7 @@ final class ClickTests: XCTestCase {
         try await click(killAll)
         try await doubleClick(CGPoint(x: copy.x, y: 342))
         XCTAssertNil(brew.killAllWarning)
-        XCTAssertEqual(texts.first, "$ killall caffeinate")
+        XCTAssertEqual(texts.first, "$ kill 48107")
         XCTAssertNil(pasteboard.string(forType: .string))
     }
 
@@ -107,7 +107,7 @@ final class ClickTests: XCTestCase {
         try await press("Kill all")
         try await pause()
         XCTAssertNil(brew.killAllWarning)
-        XCTAssertEqual(texts, ["$ killall caffeinate"])
+        XCTAssertEqual(texts, ["$ kill 48107"])
     }
 
     func testClosingTheWindowCancelsKillAll() async throws {
@@ -213,7 +213,7 @@ final class ClickTests: XCTestCase {
     // MARK: Helpers
 
     private let stranger = CaffeinateProcess(
-        pid: 48107, parentPID: 1, userID: getuid(), path: "/usr/bin/caffeinate", arguments: ["caffeinate", "-i", "-t", "300"],
+        pid: 48107, parentPID: 1, userID: getuid(), arguments: ["caffeinate", "-i", "-t", "300"],
         startedAt: 0)
 
     private var texts: [String] { brew.log.map(\.text) }

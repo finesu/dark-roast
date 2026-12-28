@@ -48,9 +48,9 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 ## Rules
 
 - Launch processes from `CaffeinateSettings.arguments`, never through a shell string. `shellLine` is only for showing and copying.
-- Stop only our own process, through its `Process` object. Never by name. Kill all is the one exception: it runs `killall caffeinate`, after a warning if other apps' processes would end too.
-- `killall` goes by the name a process was started under, not by its file. Only `/usr/bin/caffeinate` counts as `caffeinate`. If `killall` would end another program too, Kill all refuses.
-- Tests never run the real `killall`: it would end every `caffeinate` on the Mac. Pass a stand-in to `Brew`.
+- Stop only our own process, through its `Process` object. Never by name.
+- Kill all is the one exception: it sends SIGTERM to this user's processes whose program is `/usr/bin/caffeinate`, after a warning if other apps started any. Each PID is checked right before the signal. No `killall`, because it goes by a name that any program can use.
+- Tests never signal a process they didn't start. Pass `Brew` a list and a signal of your own.
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
 - `-d` and `pmset displaysleepnow` never appear together.
 - Commit no development team id and no `xcuserdata`.

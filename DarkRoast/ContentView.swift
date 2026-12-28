@@ -140,7 +140,7 @@ struct ContentView: View {
             }
             Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
-                .help("killall caffeinate")
+                .help("Stops every caffeinate process of yours")
         }
     }
 

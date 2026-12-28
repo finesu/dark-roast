@@ -52,23 +52,24 @@ final class Brew {
 
     private let caffeinate: URL
     private let pmset: URL
-    private let killall: URL
     private let listProcesses: () throws -> [CaffeinateProcess]
+    private let terminate: (CaffeinateProcess) -> CaffeinateProcess.Signal
     private let watchedPID: Int32
     private var isKillingAll = false
     private var nextLineID = 0
 
-    /// The programs and the list have no default values, so a test can't turn the display off
+    /// The programs, the list and the signal have no default values, so a test can't turn the display off
     /// or end other apps' processes by accident.
     /// `caffeinate` watches this app, so it ends by itself when the app crashes or is force-quit.
     init(
-        caffeinate: URL, pmset: URL, killall: URL, listProcesses: @escaping () throws -> [CaffeinateProcess],
+        caffeinate: URL, pmset: URL, listProcesses: @escaping () throws -> [CaffeinateProcess],
+        terminate: @escaping (CaffeinateProcess) -> CaffeinateProcess.Signal,
         watchedPID: Int32 = ProcessInfo.processInfo.processIdentifier
     ) {
         self.caffeinate = caffeinate
         self.pmset = pmset
-        self.killall = killall
         self.listProcesses = listProcesses
+        self.terminate = terminate
         self.watchedPID = watchedPID
     }
 
@@ -192,14 +193,10 @@ final class Brew {
         guard !isKillingAll else { return }
         let targets: [CaffeinateProcess]
         do {
-            targets = try listProcesses().filter(\.isMatchedByKillall)
+            targets = try listProcesses().filter(\.isMine)
         } catch {
             // Without the list there is no way to warn, so it doesn't kill.
             printOutput("Nothing stopped: can't read the process list. \(error.localizedDescription)")
-            return
-        }
-        if let stranger = targets.first(where: { !$0.isCaffeinate }) {
-            printOutput("Nothing stopped: killall would also end PID \(stranger.pid), \(stranger.path ?? "an unknown program")")
             return
         }
         // Only this app's own processes are its children.
@@ -208,36 +205,36 @@ final class Brew {
         if foreign.contains(where: { !agreed.contains($0.id) }) {
             killAllWarning = foreign
         } else {
-            runKillall(targets)
+            end(targets)
         }
     }
 
-    private func runKillall(_ targets: [CaffeinateProcess]) {
-        printCommand("killall caffeinate")
-        let ownRun = run.flatMap { run in targets.contains { $0.pid == run.pid } ? run : nil }
-        let process = Self.process(killall, ["caffeinate"])
-        process.terminationHandler = { [weak self] process in
-            let status = process.terminationStatus
-            Task { @MainActor in await self?.reportKillall(status: status, targets: targets, ownRun: ownRun?.id) }
+    private func end(_ targets: [CaffeinateProcess]) {
+        let results = targets.map { (process: $0, signal: terminate($0)) }
+        let signaled = results.filter { $0.signal == .sent }.map(\.process)
+        if !signaled.isEmpty {
+            printCommand("kill " + signaled.map { String($0.pid) }.joined(separator: " "))
+        } else if results.allSatisfy({ $0.signal == .gone }) {
+            printOutput("Nothing to stop: no caffeinate of yours is running")
         }
-        do {
-            try process.run()
-            isKillingAll = true
-        } catch {
-            printOutput("killall: \(error.localizedDescription)")
+        for case let (process, .failed(code)) in results {
+            printOutput("kill \(process.pid): \(String(cString: strerror(code)))")
         }
+        let ownRun = run.flatMap { run in signaled.contains { $0.pid == run.pid } ? run.id : nil }
+        isKillingAll = true
+        Task { await reportEnd(of: signaled, ownRun: ownRun) }
     }
 
-    /// `killall` only sends signals. What really ended is known from the list afterwards.
-    private func reportKillall(status: Int32, targets: [CaffeinateProcess], ownRun: UUID?) async {
+    /// The signal only asks a process to end. What really ended is known from the list afterwards.
+    private func reportEnd(of signaled: [CaffeinateProcess], ownRun: UUID?) async {
         defer { isKillingAll = false }
-        let targetIDs = Set(targets.map(\.id))
+        let signaledIDs = Set(signaled.map(\.id))
         var left: [CaffeinateProcess]
         do {
             let deadline = ContinuousClock.now + .seconds(2)
             while true {
                 left = try listProcesses()
-                let isOver = !left.contains { targetIDs.contains($0.id) } && (ownRun == nil || run?.id != ownRun)
+                let isOver = !left.contains { signaledIDs.contains($0.id) } && (ownRun == nil || run?.id != ownRun)
                 if isOver || ContinuousClock.now > deadline { break }
                 try? await Task.sleep(for: .milliseconds(50))
             }
@@ -246,28 +243,21 @@ final class Brew {
             return
         }
 
-        let survivors = left.filter { targetIDs.contains($0.id) }
-        // 1 also means that it found nothing, or that a process ended just before its signal.
-        if status > 1 || (status == 1 && !survivors.isEmpty) {
-            printOutput("killall: failed with exit code \(status)")
-        } else if status == 1 && targets.isEmpty {
-            printOutput("No matching processes belonging to you were found")
-        }
         // Our own process has its line from finished(_:status:wasKilled:) already.
         let ownEnded = ownRun != nil && run?.id != ownRun
-        let survivorIDs = Set(survivors.map(\.id))
-        let ended = targets.filter { !survivorIDs.contains($0.id) && !(ownEnded && $0.parentPID == getpid()) }
+        let leftIDs = Set(left.map(\.id))
+        let ended = signaled.filter { !leftIDs.contains($0.id) && !(ownEnded && $0.parentPID == getpid()) }
         if !ended.isEmpty {
             printOutput("\(ended.count) \(ownEnded ? "other " : "")\(ended.count == 1 ? "process" : "processes") stopped")
         }
-        // Also those that killall leaves alone: of other users, or started under another name.
-        let stillRunning = left.filter { targetIDs.contains($0.id) || !$0.isMatchedByKillall }
+        // Also other users' processes and those that started after the check, but not one the user has just started here.
+        let stillRunning = left.filter { signaledIDs.contains($0.id) || $0.parentPID != getpid() }
         if !stillRunning.isEmpty { printOutput("Still running: " + Self.describe(stillRunning)) }
     }
 
     private static func describe(_ processes: [CaffeinateProcess]) -> String {
         let shown = processes.prefix(3).map { process in
-            guard process.userID != getuid() else { return "PID \(process.pid)" }
+            guard !process.isMine else { return "PID \(process.pid)" }
             let user = getpwuid(process.userID).map { String(cString: $0.pointee.pw_name) } ?? "user \(process.userID)"
             return "PID \(process.pid) of \(user)"
         }
