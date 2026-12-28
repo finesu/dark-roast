@@ -104,6 +104,29 @@ final class KeyboardFocusTests: XCTestCase {
         XCTAssertTrue(brew.isRunning)
     }
 
+    /// Display off goes away too: together with the process, or when Restart takes its place.
+    func testFocusGoesFromDisplayOffToStart() async throws {
+        brew.start()
+        try await focusStart()
+        try await tab()
+        kill(try XCTUnwrap(brew.run?.pid), SIGTERM)
+        await waitForStop()
+        try await space()
+        XCTAssertNil(brew.killAllWarning)
+        XCTAssertTrue(brew.isRunning)
+    }
+
+    func testFocusGoesFromDisplayOffToStop() async throws {
+        brew.start()
+        try await focusStart()
+        try await tab()
+        brew.settings.diskSleep.toggle()
+        try await pause()
+        try await space()
+        XCTAssertNil(brew.killAllWarning)
+        await waitForStop()
+    }
+
     // MARK: Space held down
 
     func testHeldSpaceStartsAndStopsOnce() async throws {

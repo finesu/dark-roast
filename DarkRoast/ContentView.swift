@@ -7,7 +7,7 @@ struct ContentView: View {
     var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isTypingHours: Bool
-    private enum RunButton { case start, stop, restart }
+    private enum RunButton { case start, stop, restart, displayOff }
     /// Set only by the keyboard: a click doesn't give a button the focus.
     @FocusState private var focusedButton: RunButton?
 
@@ -131,6 +131,13 @@ struct ContentView: View {
         .background(SinglePressesOnly())
     }
 
+    /// Start and Stop are never there together, and neither are the two that can follow Stop.
+    private var mainRunButton: RunButton { brew.isRunning ? .stop : .start }
+    private var secondRunButton: RunButton? {
+        if brew.needsRestart { return .restart }
+        return brew.isRunning && brew.settings.display == .offNow ? .displayOff : nil
+    }
+
     private var buttons: some View {
         HStack(spacing: 8) {
             // Two buttons, not one that changes: then a press that began on Stop can't end as Start.
@@ -141,23 +148,22 @@ struct ContentView: View {
                 mainButton("Start") { brew.start() }
                     .focused($focusedButton, equals: .start)
             }
-            if brew.needsRestart {
+            if secondRunButton == .restart {
                 secondButton("Restart") { brew.restart() }
                     .focused($focusedButton, equals: .restart)
-            } else if brew.isRunning && brew.settings.display == .offNow {
+            } else if secondRunButton == .displayOff {
                 secondButton("Display off") { brew.turnDisplayOff() }
+                    .focused($focusedButton, equals: .displayOff)
             }
             Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
                 .help("Stops every caffeinate process of yours")
         }
-        // When the button with the focus goes away, SwiftUI takes the focus from it. After Restart it even gives it to
-        // Kill all. That happens after `isRunning` has changed, and not always equally late, so the focus moves on
+        // When the button with the focus goes away, SwiftUI takes the focus from it. After Restart and Display off it
+        // even gives it to Kill all. That happens after `isRunning` has changed, and not always equally late, so the focus moves on
         // only when it has really left the button.
         .onChange(of: focusedButton) { old, new in
-            let current = brew.isRunning ? RunButton.stop : .start
-            let isGone = old == .restart ? !brew.needsRestart : old != current
-            if new == nil, isGone { focusedButton = current }
+            if new == nil, old != mainRunButton, old != secondRunButton { focusedButton = mainRunButton }
         }
     }
 
