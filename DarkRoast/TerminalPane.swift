@@ -43,7 +43,8 @@ struct TerminalPane: View {
                 Text(showsCopied ? "Copied" : "Copy command").headerButton()
             }
             .cursor(.pointingHand)
-            .help("Copies the command without -w, which ties it to this app")
+            .hintCard(.copyCommand)
+            .accessibilityHint("Copies the command without -w, which ties it to this app")
         }
         .buttonStyle(.plain)
         .font(.system(size: 12))

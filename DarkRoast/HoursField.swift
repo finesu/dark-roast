@@ -27,22 +27,18 @@ struct HoursField: View {
     private static func text(_ hours: Hours?) -> String { hours.map { String($0.count) } ?? "" }
 
     var body: some View {
-        let isLit = isSelected || isFocused.wrappedValue
         HStack(spacing: 3) {
             field
             Text("h").accessibilityHidden(true)
         }
         .font(.system(size: 12).monospacedDigit())
-        .segment(isSelected: isLit, theme: theme)
-        .overlay {
-            if isFocused.wrappedValue {
-                RoundedRectangle(cornerRadius: 7).strokeBorder(theme.accent, lineWidth: 1.5)
-            }
-        }
+        .segment(isLit: isSelected || isFocused.wrappedValue, theme: theme)
         // While typing, clicks go through to the field, so they can move the cursor.
         .overlay { FocusByClicks(isFocused: isFocused).allowsHitTesting(!isFocused.wrappedValue) }
         .cursor(.iBeam)
-        .help("Your own number of hours, 1 to 99")
+        // While typing it would only be in the way.
+        .hintCard(isFocused.wrappedValue ? nil : .hours)
+        .accessibilityHint("Your own number of hours, 1 to 99")
         .onChange(of: isFocused.wrappedValue) { _, isFocused in
             // Going back to a number that is already there selects it again.
             if isFocused, let hours { onType(hours) }
