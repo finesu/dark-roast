@@ -37,6 +37,14 @@ Open the built app:
 open "build/Build/Products/Debug/Dark Roast.app"
 ```
 
+## Release
+
+1. In a PR raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, in both configurations of the app. Sparkle compares only the second one. The first release needs no change.
+2. After the merge: Actions > Release > Run workflow, on `main`. The environment `release` waits for an approval and holds the secrets.
+3. The result is a draft release with the DMG and `appcast.xml`. Read it, write the changelog in it and publish it by hand. Publishing makes the tag. A second run for the same version replaces the files of the draft.
+
+Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't fit. Every published release needs its `appcast.xml`, because the app always reads the one of the latest release.
+
 ## Layout
 
 - `DarkRoast/DarkRoastApp.swift`: entry point and the window.
@@ -52,6 +60,8 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/PressLook.swift`: how a button looks while it is pressed. Start and Stop share one look, because one takes the other's place.
 - `DarkRoast/Sounds.swift`, `DarkRoast/steam-start.wav`, `DarkRoast/steam-stop.wav`: the two sounds and their player. `Brew` decides when they play.
 - `tools/make_sounds.py`: makes the two WAV files, the same ones on every run. Needs numpy. Not part of the app.
+- `tools/release.sh`: the steps of a release, one per call. The version guard works on a Mac too, and only reads: `tools/release.sh guard`. The start check wants a copy with its own bundle id there.
+- `tools/check_appcast.swift`: checks the finished feed and DMG with the public key from the app.
 - `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.
@@ -64,6 +74,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document. The default look is dark on purpose, the same as the dark one, and clear and tinted have mono colors. Xcode also makes the plain icon for older macOS from it.
 - `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests`, `PointerTests` and `PressLookTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
+- `.github/workflows/release.yml`: runs `tools/release.sh` by hand and ends with a draft release. It never publishes and never makes a tag.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.
 
@@ -76,6 +87,8 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
 - `-d` and `pmset displaysleepnow` never appear together.
 - Commit no development team id and no `xcuserdata`.
+- The hardened runtime is turned on in `tools/release.sh`, not in the project. With an ad hoc signature it stops the app from loading Sparkle, so a local Release build would quit at launch. Don't add `disable-library-validation`.
+- The release secrets go only into the `env` of the step that uses them. No `set -x` in `tools/release.sh`.
 - The only network calls are Sparkle's update check and download. No analytics.
 - The app itself never asks for admin rights. Sparkle may ask for an administrator password, only after a click to install, when it can't replace the app otherwise.
 - An update never quits the app by itself, because `caffeinate` would stop with it. Sparkle installs it after the user quits, or after a click on Install and Relaunch. Don't call `immediateInstallationBlock`.
