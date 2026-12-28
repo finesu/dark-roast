@@ -56,7 +56,7 @@ Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't
 - `DarkRoast/Updates.swift`: the "Check for updates" choice and the menu item, on top of Sparkle.
 - `Info.plist`: Sparkle's settings and the public key. Xcode merges it with the generated one. It stays outside `DarkRoast/`, or it would be copied as a resource.
 - `DarkRoast/ContentView.swift`: what the window shows.
-- `DarkRoast/Controls.swift`: the flag tile, the segmented row, the checkbox and the button style.
+- `DarkRoast/Controls.swift`: the flag tile, the segmented row with its one sliding highlight, the checkbox and the button style.
 - `DarkRoast/PressLook.swift`: how a button looks while it is pressed. Start and Stop share one look, because one takes the other's place.
 - `DarkRoast/Sounds.swift`, `DarkRoast/steam-start.wav`, `DarkRoast/steam-stop.wav`: the two sounds and their player. `Brew` decides when they play.
 - `tools/make_sounds.py`: makes the two WAV files, the same ones on every run. Needs numpy. Not part of the app.
@@ -68,11 +68,14 @@ Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't
 - `DarkRoast/CommandText.swift`: the command inside the pane. Only the command can be selected, not the `$` or the cursor.
 - `DarkRoast/MugView.swift`, `DarkRoast/Theme.swift`: the mug and the design's colors.
 - `DarkRoast/CaffeinateSettings.swift`: the user's choices and the command they turn into. Pure, runs nothing.
-- `DarkRoast/Hint.swift`: the line under the controls. Pure.
+- `DarkRoast/Hint.swift`: the line under the controls. Pure. Not the hint card.
+- `DarkRoast/HintCard.swift`: the card beside the window that explains the control under the pointer or the one Tab has reached. One view behind the content watches all the controls, and a panel shows the card.
+- `DarkRoast/HintRules.swift`: when the card comes and goes, and where it stands. Pure, the time is passed in.
+- `DarkRoast/ControlHint.swift`: the texts of the cards.
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
 - `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document. The default look is dark on purpose, the same as the dark one, and clear and tinted have mono colors. Xcode also makes the plain icon for older macOS from it.
-- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests`, `PointerTests` and `PressLookTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests`, `PointerTests`, `PressLookTests`, `HighlightTests` and `HintCardTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 - `.github/workflows/release.yml`: runs `tools/release.sh` by hand and ends with a draft release. It never publishes and never makes a tag.
 
@@ -86,6 +89,8 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - Tests never signal a process they didn't start. Pass `Brew` a list and a signal of your own.
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
 - `-d` and `pmset displaysleepnow` never appear together.
+- No `.help`: it brings the system tooltip back, next to the hint card. A new control gets `.hintCard` for the eyes and, if VoiceOver needs a text too, `.accessibilityHint`.
+- The hint card never takes the mouse, the keyboard or an event, and VoiceOver doesn't find it. Tests move the pointer by calling `HintTracker.Area`, because macOS sends hovering only for the real mouse.
 - Commit no development team id and no `xcuserdata`.
 - The hardened runtime is turned on in `tools/release.sh`, not in the project. With an ad hoc signature it stops the app from loading Sparkle, so a local Release build would quit at launch. Don't add `disable-library-validation`.
 - The release secrets go only into the `env` of the step that uses them. No `set -x` in `tools/release.sh`.
