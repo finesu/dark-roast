@@ -61,6 +61,8 @@ Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't
 - `DarkRoast/Sounds.swift`, `DarkRoast/steam-start.wav`, `DarkRoast/steam-stop.wav`: the two sounds and their player. `Brew` decides when they play.
 - `tools/make_sounds.py`: makes the two WAV files, the same ones on every run. Needs numpy. Not part of the app.
 - `tools/release.sh`: the steps of a release, one per call. The version guard works on a Mac too, and only reads: `tools/release.sh guard`. The start check wants a copy with its own bundle id there.
+- `tools/dmg/`: the look of the DMG window. `background.tiff` is the picture in 1x and 2x, `DS_Store` is Finder's layout file. `make_dmg` only copies them.
+- `tools/make_dmg_layout.py`: makes `DS_Store`, the same bytes on every run. Standard library only. Not part of a release run.
 - `tools/check_appcast.swift`: checks the finished feed and DMG with the public key from the app.
 - `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
@@ -97,6 +99,7 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - The hint card never takes the mouse, the keyboard or an event, and VoiceOver doesn't find it. Tests move the pointer by calling `HintTracker.Area`, because macOS sends hovering only for the real mouse.
 - Commit no development team id and no `xcuserdata`.
 - The hardened runtime is turned on in `tools/release.sh`, not in the project. With an ad hoc signature it stops the app from loading Sparkle, so a local Release build would quit at launch. Don't add `disable-library-validation`.
+- Never take the DMG's `DS_Store` from Finder, and add no `pBBk` record: both can hold paths and disks of the Mac they were made on. Change the numbers in `tools/make_dmg_layout.py`, run `python3 tools/make_dmg_layout.py tools/dmg/DS_Store`, make a DMG and look at it in Finder. A new picture: `tiffutil -cathidpicheck 1x.png 2x.png -out tools/dmg/background.tiff`.
 - The release secrets go only into the `env` of the step that uses them. No `set -x` in `tools/release.sh`.
 - The only network calls are Sparkle's update check and download. No analytics.
 - The app itself never asks for admin rights. Sparkle may ask for an administrator password, only after a click to install, when it can't replace the app otherwise.
