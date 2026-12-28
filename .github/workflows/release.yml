@@ -1,0 +1,95 @@
+name: Release
+
+# Started by hand: Actions > Release > Run workflow. It ends with a draft release. Publishing it, and with it
+# the tag, stays a click of a person.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, notarize and draft
+    runs-on: xcode-27
+    timeout-minutes: 120
+    # Holds the secrets, and waits for an approval.
+    environment: release
+    permissions:
+      contents: write # For the draft release.
+    steps:
+      - name: Refuse any branch but main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases are built only from main"
+          exit 1
+      # Only whether each secret is there. Their values go to the steps that use them.
+      - name: Check that all secrets are set
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 != '' }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD != '' }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY != '' }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID != '' }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID != '' }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY != '' }}
+        run: |
+          missing=0
+          for name in DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID SPARKLE_PRIVATE_KEY; do
+            if [ "${!name}" != true ]; then
+              echo "::error::The secret $name of the environment 'release' is empty"
+              missing=1
+            fi
+          done
+          exit $missing
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show versions
+        run: sw_vers && xcodebuild -version
+      - name: Check the version
+        run: tools/release.sh guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Import the certificate
+        run: tools/release.sh import_certificate
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+      - name: Archive
+        run: tools/release.sh build_archive
+      - name: Export and check the signatures
+        run: tools/release.sh export_app
+      - name: Notarize the app
+        run: tools/release.sh notarize_app
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+      - name: Make the DMG
+        run: tools/release.sh make_dmg && tools/release.sh sign_dmg
+      # The last step that signs with it.
+      - name: Delete the certificate
+        if: always()
+        run: if [ -x tools/release.sh ]; then tools/release.sh delete_keychain; fi
+      - name: Notarize the DMG
+        run: tools/release.sh notarize_dmg
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+      - name: Verify what users get
+        run: tools/release.sh verify
+      - name: Make the update feed
+        run: tools/release.sh make_appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      - name: Start the app
+        run: tools/release.sh start_check
+      - name: Fill the draft release
+        run: tools/release.sh draft
+        env:
+          GH_TOKEN: ${{ github.token }}
