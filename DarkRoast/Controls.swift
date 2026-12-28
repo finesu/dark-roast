@@ -53,7 +53,6 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
                 .foregroundStyle(theme.muted)
                 .frame(width: 50, alignment: .leading)
                 .accessibilityHidden(true)
-                .allowsHitTesting(false)
             HStack(spacing: 0) {
                 ForEach(options, id: \.value) { option in
                     segment(option.label, value: option.value)
@@ -139,7 +138,7 @@ struct SingleClicksOnly: NSViewRepresentable {
         /// the second click lands on what has moved into their place.
         private var firstClickWasInside = false
 
-        /// It only watches. A press beside the buttons goes on to `WindowDrag`.
+        /// It only watches. AppKit asks one view for the cursor, and that has to be `WindowDrag` behind this one.
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func viewDidMoveToWindow() {

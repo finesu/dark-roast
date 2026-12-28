@@ -20,7 +20,6 @@ struct KillAllCard: View {
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(theme.muted)
             }
-            .allowsHitTesting(false)
             HStack(spacing: 8) {
                 Button("Cancel", action: cancel)
                     .keyboardShortcut(.cancelAction)
@@ -32,8 +31,8 @@ struct KillAllCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { RoundedRectangle(cornerRadius: 10).fill(theme.card).allowsHitTesting(false) }
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line).allowsHitTesting(false) }
+        .background(theme.card, in: .rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Confirm Kill all")
     }

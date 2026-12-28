@@ -32,7 +32,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/AboutView.swift`: what the About window shows.
 - `DarkRoast/ContentView.swift`: what the window shows.
 - `DarkRoast/Controls.swift`: the flag tile, the segmented row and the button style.
-- `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place, and gives the controls their mouse cursors.
+- `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.
 - `DarkRoast/CommandText.swift`: the command inside the pane. Only the command can be selected, not the `$` or the cursor.
@@ -41,7 +41,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/Hint.swift`: the line under the controls. Pure.
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
-- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `DockClickTests` uses the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.

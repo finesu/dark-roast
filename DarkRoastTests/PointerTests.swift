@@ -18,8 +18,11 @@ final class PointerTests: XCTestCase {
         "beside the title": CGPoint(x: 325, y: 30), "margin": CGPoint(x: 5, y: 200),
         "between tiles": CGPoint(x: 117, y: 100), "Display label": CGPoint(x: 30, y: 150),
         "Time label": CGPoint(x: 30, y: 187), "hint": CGPoint(x: 60, y: 222),
-        "terminal header": CGPoint(x: 170, y: 330),
+        "terminal header": CGPoint(x: 170, y: 330), "below the command": CGPoint(x: 170, y: 425),
+        "rim of the Display track": CGPoint(x: 200, y: 141), "rim of the Time track": CGPoint(x: 75, y: 187),
     ]
+    private static let command = CGPoint(x: 60, y: 355)
+    private static let lid = CGPoint(x: 100, y: 242)
     private static let buttons: [String: CGPoint] = [
         "-i": CGPoint(x: 60, y: 100), "-m": CGPoint(x: 170, y: 100), "-s": CGPoint(x: 280, y: 100),
         "Off now": CGPoint(x: 110, y: 150), "Auto": CGPoint(x: 290, y: 150),
@@ -58,7 +61,7 @@ final class PointerTests: XCTestCase {
     }
 
     func testControlsDontMoveTheWindow() async throws {
-        let command = try await drags(at: CGPoint(x: 60, y: 355))
+        let command = try await drags(at: Self.command)
         XCTAssertEqual(command, 0, "the command in the terminal")
         // Kill all finds nothing here, so no card opens.
         for (name, point) in Self.buttons {
@@ -80,6 +83,27 @@ final class PointerTests: XCTestCase {
         XCTAssertNil(brew.killAllWarning, "The press was on Cancel")
     }
 
+    func testLidLineMovesTheWindow() async throws {
+        try XCTSkipUnless(Lid.exists, "No lid, no line")
+        let drags = try await drags(at: Self.lid)
+        XCTAssertEqual(drags, 1)
+    }
+
+    /// VoiceOver reads what is under the mouse.
+    func testTextsStayReadableForVoiceOver() async throws {
+        // SwiftUI describes its views only after an accessibility client has asked. The answer doesn't matter.
+        var windows: CFTypeRef?
+        AXUIElementCopyAttributeValue(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute as CFString, &windows)
+        try await pause()
+        XCTAssertEqual(try accessible("accessibilityLabel", at: CGPoint(x: 140, y: 25)), "Ready to brew")
+        XCTAssertEqual(try accessible("accessibilityValue", at: CGPoint(x: 140, y: 48)), "Your Mac can sleep as usual")
+        XCTAssertNotNil(try accessible("accessibilityValue", at: CGPoint(x: 60, y: 222)), "The hint")
+        if Lid.exists {
+            XCTAssertEqual(
+                try accessible("accessibilityHelp", at: Self.lid), "Closing it usually puts your Mac to sleep")
+        }
+    }
+
     // MARK: Cursors
 
     func testCursors() {
@@ -87,6 +111,7 @@ final class PointerTests: XCTestCase {
         for (name, point) in Self.buttons { XCTAssertEqual(cursor(at: point), .pointingHand, name) }
         XCTAssertEqual(cursor(at: Self.hours), .iBeam)
         XCTAssertEqual(cursor(at: Self.besideHours), .iBeam)
+        XCTAssertEqual(cursor(at: Self.command), .iBeam)
     }
 
     func testHoursKeepTheIBeamWhileTyping() async throws {
@@ -109,8 +134,10 @@ final class PointerTests: XCTestCase {
 
     func testStopHasTheHandLikeStart() async throws {
         XCTAssertEqual(cursor(at: Self.start), .pointingHand)
+        let before = window.refreshes
         brew.start()
         try await pause()
+        XCTAssertGreaterThan(window.refreshes, before, "AppKit has to hear that the controls have moved")
         XCTAssertEqual(cursor(at: Self.start), .pointingHand)
     }
 
@@ -172,6 +199,11 @@ final class PointerTests: XCTestCase {
         CGPoint(x: point.x, y: window.contentLayoutRect.height - point.y)
     }
 
+    private func accessible(_ attribute: String, at point: CGPoint) throws -> String? {
+        let element = window.accessibilityHitTest(window.convertPoint(toScreen: location(point)))
+        return try XCTUnwrap(element as? NSObject).value(forKey: attribute) as? String
+    }
+
     /// What AppKit does in a key window after its views have changed: it collects the cursor areas again
     /// and sets the cursor for the place where the mouse is.
     private func cursor(at point: CGPoint) -> NSCursor {
@@ -216,8 +248,14 @@ private struct TestButton: View {
 private final class PointerWindow: NSWindow {
     var mouse = CGPoint.zero
     private(set) var drags = 0
+    /// How often the view with the cursors asked AppKit to collect them again.
+    private(set) var refreshes = 0
 
     override var mouseLocationOutsideOfEventStream: NSPoint { mouse }
     override var isKeyWindow: Bool { true }
     override func performDrag(with event: NSEvent) { drags += 1 }
+    override func invalidateCursorRects(for view: NSView) {
+        if view is WindowDrag.Area { refreshes += 1 }
+        super.invalidateCursorRects(for: view)
+    }
 }

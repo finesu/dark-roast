@@ -10,25 +10,21 @@ struct AboutView: View {
     var body: some View {
         VStack(spacing: 0) {
             icon
-                .allowsHitTesting(false)
             Text("Dark Roast")
                 .font(.system(size: 26, weight: .medium, design: .serif))
                 .accessibilityAddTraits(.isHeader)
                 .lineHeight(31.2, natural: 31)
                 .padding(.top, 16)
                 .padding(.bottom, 2)
-                .allowsHitTesting(false)
             Text("Version \(version)")
                 .font(.system(size: 12))
                 .foregroundStyle(theme.muted)
                 .lineHeight(17.4, natural: 15)
-                .allowsHitTesting(false)
             BalancedLines {
                 Text("Tiny Mac app for caffeinate. Screen off, Mac awake.")
                     .lineHeight(20.3, natural: 17)
             }
             .padding(.top, 12)
-            .allowsHitTesting(false)
             Link(destination: URL(string: "https://dubenko.me")!) {
                 Text(verbatim: "dubenko.me").underline().foregroundStyle(theme.link)
             }
@@ -39,14 +35,12 @@ struct AboutView: View {
                 .frame(height: 0.5)
                 .padding(.top, 20)
                 .padding(.bottom, 16)
-                .allowsHitTesting(false)
             BalancedLines {
                 Text("An idea by Oleksii Dubenko, designed and built with Claude. This is not an official Anthropic app.")
                     .font(.system(size: 12))
                     .foregroundStyle(theme.muted)
                     .lineHeight(18, natural: 15)
             }
-            .allowsHitTesting(false)
         }
         .font(.system(size: 14))
         .foregroundStyle(theme.text)

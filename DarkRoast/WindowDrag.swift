@@ -5,8 +5,7 @@ extension View {
     /// Tells `movesWindow` that this is a control: the window can't be dragged by it, and the mouse gets this cursor.
     func cursor(_ cursor: NSCursor) -> some View { modifier(ControlCursor(cursor: cursor)) }
 
-    /// Makes the window move when it is dragged by any place that isn't a control. Plain texts and shapes
-    /// are in the way of the mouse, so they need `allowsHitTesting(false)`.
+    /// Makes the window move when it is dragged by any place that isn't a control, its title too.
     func movesWindow() -> some View {
         backgroundPreferenceValue(ControlAreas.self) { areas in
             GeometryReader { geometry in
@@ -47,12 +46,14 @@ struct WindowDrag: NSViewRepresentable {
         let cursor: NSCursor
     }
 
-    var controls: [Control] = []
+    let controls: [Control]
 
     func makeNSView(context: Context) -> Area { Area() }
     func updateNSView(_ view: Area, context: Context) { view.controls = controls }
 
     final class Area: NSView {
+        private var monitor: Any?
+
         var controls: [Control] = [] {
             didSet { if controls != oldValue { window?.invalidateCursorRects(for: self) } }
         }
@@ -66,13 +67,29 @@ struct WindowDrag: NSViewRepresentable {
             for control in controls { addCursorRect(control.frame, cursor: control.cursor) }
         }
 
-        /// A disabled control lets the press through to here.
-        override func mouseDown(with event: NSEvent) {
-            let point = convert(event.locationInWindow, from: nil)
-            if !controls.contains(where: { $0.frame.contains(point) }) { window?.performDrag(with: event) }
+        /// Looks at the presses before the views get them. The texts are in front of this view, and letting presses
+        /// through them would hide them from VoiceOver too.
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                // The second press of a double click is for macOS alone.
+                if let self, let window = self.window, event.window == window, event.clickCount == 1,
+                   self.startsDrag(at: event.locationInWindow, in: window) { window.performDrag(with: event) }
+                return event
+            }
         }
 
-        /// Works also when the press brings the window to the front, like the title bar.
-        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        private func startsDrag(at point: CGPoint, in window: NSWindow) -> Bool {
+            guard let content = window.contentView, let hit = content.superview?.hitTest(point) else { return false }
+            // AppKit drags by the title bar itself, except by the text in it. Usually macOS does that part, but not when
+            // the bar is transparent, and `toolbarBackground` makes it so.
+            if point.y > window.contentLayoutRect.maxY { return hit is NSTextField }
+            if let text = hit as? NSTextView, text.isSelectable { return false }
+            return hit.isDescendant(of: content) && !(hit is NSScroller)
+                && !controls.contains { $0.frame.contains(convert(point, from: nil)) }
+        }
     }
 }

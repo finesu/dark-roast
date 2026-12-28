@@ -20,8 +20,8 @@ struct TerminalPane: View {
             header
             if isOpen { output }
         }
-        .background { RoundedRectangle(cornerRadius: 10).fill(theme.terminal).allowsHitTesting(false) }
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line, lineWidth: 0.5).allowsHitTesting(false) }
+        .background(theme.terminal, in: .rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line, lineWidth: 0.5) }
     }
 
     private var header: some View {
@@ -60,7 +60,6 @@ struct TerminalPane: View {
                         .foregroundStyle(line.isCommand ? Theme.ivory : Theme.terminalHeader)
                         .lineSpacing(4)
                         .padding(.bottom, 4)
-                        .allowsHitTesting(false)
                 }
                 CommandText(command: nextCommand)
             }
@@ -68,7 +67,6 @@ struct TerminalPane: View {
             .padding(.bottom, 10)
             // Short output starts at the top, although the pane scrolls to the bottom.
             .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-            .background(WindowDrag())
         }
         .defaultScrollAnchor(.bottom)
         .frame(height: 92)
