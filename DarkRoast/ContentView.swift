@@ -128,6 +128,7 @@ struct ContentView: View {
             }
         }
         .background(SingleClicksOnly())
+        .background(SinglePressesOnly())
     }
 
     private var buttons: some View {

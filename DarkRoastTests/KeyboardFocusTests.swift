@@ -10,14 +10,23 @@ final class KeyboardFocusTests: XCTestCase {
     private var brew: Brew!
     private var window: NSWindow!
     private var pasteboard: NSPasteboard!
-    /// What Kill all finds. Nothing is signaled.
-    private let stranger = CaffeinateProcess(pid: 48107, parentPID: 1, userID: getuid(), arguments: nil, startedAt: 0)
+    /// What Kill all finds. The signal is a stand-in that only writes the PID down.
+    private var listed = [stranger(48107)]
+    private var signaled: [Int32] = []
+
+    private static func stranger(_ pid: Int32) -> CaffeinateProcess {
+        CaffeinateProcess(pid: pid, parentPID: 1, userID: getuid(), arguments: nil, startedAt: 0)
+    }
 
     override func setUp() async throws {
         try XCTSkipUnless(NSApp.isFullKeyboardAccessEnabled, "Keyboard navigation is off")
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
-            listProcesses: { [stranger] in [stranger] }, terminate: { _ in .gone })
+            listProcesses: { [unowned self] in listed },
+            terminate: { [unowned self] process in
+                signaled.append(process.pid)
+                return .gone
+            })
         pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
@@ -91,11 +100,69 @@ final class KeyboardFocusTests: XCTestCase {
         brew.start()
         try await pause()
         try await space()
-        XCTAssertEqual(brew.killAllWarning, [stranger])
+        XCTAssertEqual(brew.killAllWarning, listed)
         XCTAssertTrue(brew.isRunning)
     }
 
+    // MARK: Space held down
+
+    func testHeldSpaceStartsAndStopsOnce() async throws {
+        brew.settings.display = .auto
+        try await focusStart()
+        try await holdSpace()
+        XCTAssertTrue(brew.isRunning)
+        XCTAssertEqual(brew.log.count, 2, "The command and its PID")
+        try await holdSpace()
+        await waitForStop()
+        XCTAssertEqual(brew.log.count, 4, "The kill and the exit")
+        // The key up has come through, so the button isn't stuck.
+        try await space()
+        XCTAssertTrue(brew.isRunning)
+    }
+
+    func testHeldSpaceRestartsOnce() async throws {
+        brew.start()
+        brew.settings.diskSleep.toggle()
+        try await focusStart()
+        try await tab()
+        let old = brew.run?.pid
+        let lines = brew.log.count
+        try await holdSpace()
+        XCTAssertTrue(brew.isRunning)
+        XCTAssertNotEqual(brew.run?.pid, old)
+        XCTAssertEqual(brew.log.count, lines + 3, "The kill, the command and its PID")
+    }
+
+    func testHeldSpaceDoesNotConfirmAChangedList() async throws {
+        try await openCardAndFocusKillAll()
+        listed.append(Self.stranger(48108))
+        try await holdSpace()
+        XCTAssertEqual(brew.killAllWarning, listed)
+        XCTAssertEqual(signaled, [])
+    }
+
     // MARK: Helpers
+
+    private func openCardAndFocusKillAll() async throws {
+        brew.killAll()
+        try await pause()
+        // Cancel comes right after the hours field, then Kill all.
+        window.makeFirstResponder(nil)
+        try await focusHours()
+        try await tab()
+        try await tab()
+    }
+
+    /// As a keyboard does it: after the press the same key comes again and again until it is released.
+    private func holdSpace() async throws {
+        try post(.keyDown, " ", code: 49)
+        for _ in 0..<15 {
+            try await Task.sleep(for: .milliseconds(40))
+            try post(.keyDown, " ", code: 49, isRepeat: true)
+        }
+        try post(.keyUp, " ", code: 49)
+        try await pause()
+    }
 
     private var isTyping: Bool { (window.firstResponder as? NSTextView)?.isEditable == true }
 
@@ -119,15 +186,18 @@ final class KeyboardFocusTests: XCTestCase {
     }
 
     private func tab() async throws { try await key("\t", code: 48) }
-    private func space() async throws { try await key(" ", code: 49) }
+    private func space(wait: Int = 200) async throws { try await key(" ", code: 49, wait: wait) }
 
-    private func key(_ characters: String, code: UInt16) async throws {
-        for type in [NSEvent.EventType.keyDown, .keyUp] {
-            NSApp.postEvent(try XCTUnwrap(NSEvent.keyEvent(
-                with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, characters: characters, charactersIgnoringModifiers: characters,
-                isARepeat: false, keyCode: code)), atStart: false)
-        }
-        try await pause()
+    private func key(_ characters: String, code: UInt16, wait: Int = 200) async throws {
+        try post(.keyDown, characters, code: code)
+        try post(.keyUp, characters, code: code)
+        try await Task.sleep(for: .milliseconds(wait))
+    }
+
+    private func post(_ type: NSEvent.EventType, _ characters: String, code: UInt16, isRepeat: Bool = false) throws {
+        NSApp.postEvent(try XCTUnwrap(NSEvent.keyEvent(
+            with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: characters, charactersIgnoringModifiers: characters,
+            isARepeat: isRepeat, keyCode: code)), atStart: false)
     }
 }
