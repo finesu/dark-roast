@@ -67,6 +67,7 @@ caffeinate -ims & pmset displaysleepnow
 - **Stop** ends only the `caffeinate` that Dark Roast started.
 - **Kill all** ends every `caffeinate` of yours. If other apps started any, it warns you first.
 - Closing the window doesn't stop anything. Quitting the app does.
+- The `-w` in the pictures ties `caffeinate` to the app, so it can't keep running if Dark Roast crashes.
 
 ## Good to know
 
