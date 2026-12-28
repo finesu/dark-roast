@@ -16,10 +16,19 @@ Test (opens the app for a moment, because the tests run inside it):
 xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build test
 ```
 
-Test the keyboard focus, after a build. These tests are skipped unless Keyboard navigation is on in System Settings > Keyboard and the app is in front, so `open` brings it there (it takes the keyboard for about a minute):
+Test the keyboard focus. These tests are skipped unless Keyboard navigation is on in System Settings > Keyboard and the app is in front. They take the keyboard for about a minute, so don't use the Mac meanwhile. The command brings the app to the front by its PID once the tests have started. Don't use `open` for that: if the tests are already over, it starts a normal copy with your own settings.
 
 ```bash
-(sleep 3; open "build/Build/Products/Debug/Dark Roast.app") & xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build -only-testing:DarkRoastTests/KeyboardFocusTests test-without-building
+xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build build-for-testing && (
+  set -o pipefail
+  xcodebuild -project DarkRoast.xcodeproj -scheme DarkRoast -destination 'platform=macOS,arch=arm64' -derivedDataPath build -only-testing:DarkRoastTests/KeyboardFocusTests test-without-building | while IFS= read -r line; do
+    printf '%s\n' "$line"
+    if [[ $line == "Test Suite 'KeyboardFocusTests' started"* ]]; then
+      pid=$(pgrep -nf "$PWD/build/Build/Products/Debug/Dark Roast.app/Contents/MacOS/Dark Roast")
+      osascript -l JavaScript -e "ObjC.import('AppKit'); \$.NSRunningApplication.runningApplicationWithProcessIdentifier($pid).activateWithOptions(0)"
+    fi
+  done
+)
 ```
 
 Open the built app:
