@@ -32,7 +32,8 @@ final class TranslationTests: XCTestCase {
     func testLanguageFollowsTheSystem() {
         XCTAssertEqual(Bundle.main.preferredLocalizations, ["en"], "The scheme sets it")
         for (languages, expected) in [
-            (["uk"], "uk"), (["uk-UA", "en-US"], "uk"), (["ru"], "en"), (["ru-UA"], "en"), (["de"], "en"), (["en-UA", "uk"], "en"),
+            (["uk"], "uk"), (["uk-UA", "en-US"], "uk"), (["ru"], "en"), (["ru-UA"], "en"), (["de"], "en"),
+            (["en-UA", "uk"], "en"), (["ru", "uk"], "uk"),
         ] {
             let chosen = Bundle.preferredLocalizations(from: Bundle.main.localizations, forPreferences: languages)
             XCTAssertEqual(chosen.first, expected, "\(languages)")

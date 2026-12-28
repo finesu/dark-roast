@@ -66,7 +66,7 @@ Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.
 - `DarkRoast/FeedbackLine.swift`: the line under the pane. A click copies the feedback address, it never opens a mail app.
-- `DarkRoast/Localizable.xcstrings`: the Ukrainian texts, by the English ones. The macOS language decides, and every language but Ukrainian gets English.
+- `DarkRoast/Localizable.xcstrings`: the Ukrainian texts, by the English ones. The app follows the list of languages in macOS: the first one it has, Ukrainian or English, and English if it has none of them.
 - `DarkRoast/CommandText.swift`: the command inside the pane. Only the command can be selected, not the `$` or the cursor.
 - `DarkRoast/MugView.swift`, `DarkRoast/Theme.swift`: the mug and the design's colors.
 - `DarkRoast/CaffeinateSettings.swift`: the user's choices and the command they turn into. Pure, runs nothing.
