@@ -61,10 +61,7 @@ struct ContentView: View {
 
     @ViewBuilder private var summary: some View {
         if let run = brew.run {
-            // Redraws only this text, once a second, and only while the window is open.
-            TimelineView(.periodic(from: run.startedAt, by: 1)) { _ in
-                Text(run.summary(at: .now))
-            }
+            RunSummary(run: run)
         } else {
             Text("Your Mac can sleep as usual")
         }
@@ -176,5 +173,24 @@ struct ContentView: View {
     private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true))
+    }
+}
+
+/// Redraws only this text, once a second, and only while the window is open.
+/// `TimelineView` would tick by the wall clock. The time in the text comes from another one, and as they drift apart,
+/// some seconds would be shown twice or not at all.
+private struct RunSummary: View {
+    let run: Brew.Run
+    @State private var now = SuspendingClock.now
+
+    var body: some View {
+        Text(run.summary(at: now))
+            .task(id: run.id) {
+                now = .now
+                while !Task.isCancelled {
+                    try? await Task.sleep(until: run.nextSecond(after: .now), clock: .suspending)
+                    now = .now
+                }
+            }
     }
 }

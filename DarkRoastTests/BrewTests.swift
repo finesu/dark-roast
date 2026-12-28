@@ -309,6 +309,18 @@ final class BrewTests: XCTestCase {
             unlimited.summary(at: unlimited.started.advanced(by: .seconds(360_000))), "100:00:00 · PID \(unlimited.pid)")
     }
 
+    /// After a late wake it goes on from now, and doesn't make up for the missed seconds.
+    func testNextSecondOfTheSummary() throws {
+        let brew = try makeBrew()
+        brew.start()
+        let run = try XCTUnwrap(brew.run)
+        for (now, next) in [(0, 1000), (1, 1000), (999, 1000), (1000, 2000), (1001, 2000), (88_500, 89_000)] {
+            XCTAssertEqual(
+                run.nextSecond(after: run.started.advanced(by: .milliseconds(now))),
+                run.started.advanced(by: .milliseconds(next)), "\(now) ms")
+        }
+    }
+
     func testCopyLeavesOutTheWatchedPID() throws {
         let brew = try makeBrew()
         XCTAssertEqual(brew.nextCommand, "caffeinate -ims\(watch) & pmset displaysleepnow")

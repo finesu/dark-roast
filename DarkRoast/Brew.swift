@@ -11,8 +11,6 @@ final class Brew {
         let id: UUID
         let process: Process
         let settings: CaffeinateSettings
-        /// Only sets when the window redraws the time.
-        let startedAt = Date()
         /// `caffeinate -t` doesn't count the time the Mac sleeps, and neither does this clock.
         let started = SuspendingClock.now
         let pid: Int32
@@ -24,6 +22,11 @@ final class Brew {
             // `caffeinate` lets the Mac sleep when the limit is over, but exits later: after 252 seconds with `-t 240`.
             let limit = settings.limit.seconds
             return "\(Self.clock(min(elapsed, limit))) of \(Self.clock(limit)) · PID \(pid)"
+        }
+
+        /// When the time in the summary changes next.
+        func nextSecond(after now: SuspendingClock.Instant) -> SuspendingClock.Instant {
+            started.advanced(by: .seconds(max(0, started.duration(to: now).components.seconds) + 1))
         }
 
         /// 65 is "01:05" and 3665 is "1:01:05".
