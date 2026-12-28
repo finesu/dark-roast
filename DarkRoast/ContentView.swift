@@ -7,6 +7,8 @@ struct ContentView: View {
     var pasteboard = NSPasteboard.general
     /// A light tap in the trackpad.
     var haptic = { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
+    /// Tests listen here instead of VoiceOver.
+    var announce = FeedbackLine.announceToVoiceOver
     /// Start and Stop share the first one, Restart and Display off the second. They are kept here because this view stays.
     @State var mainLook = PressLook()
     @State var secondLook = PressLook()
@@ -24,13 +26,15 @@ struct ContentView: View {
             tiles
             VStack(alignment: .leading, spacing: 8) {
                 SegmentedRow(
-                    name: "Display", options: [
-                        (.offNow, "Off now", .offNow), (.keepOn, "Keep on", .keepOn), (.auto, "Auto", .auto),
+                    name: String(localized: "Display"), options: [
+                        (.offNow, String(localized: "Off now"), .offNow), (.keepOn, String(localized: "Keep on"), .keepOn),
+                        (.auto, String(localized: "Auto"), .auto),
                     ],
                     selection: $brew.settings.display, theme: theme) {}
                 SegmentedRow(
-                    name: "Time", options: [
-                        (.none, "No limit", .noLimit), (.oneHour, "1 h", .oneHour), (.fiveHours, "5 h", .fiveHours),
+                    name: String(localized: "Time"), options: [
+                        (.none, String(localized: "No limit"), .noLimit), (.oneHour, String(localized: "1 h"), .oneHour),
+                        (.fiveHours, String(localized: "5 h"), .fiveHours),
                     ],
                     selection: preset, isLastInUse: isTypingHours, theme: theme
                 ) {
@@ -41,7 +45,10 @@ struct ContentView: View {
                 hint
             }
             actions
-            TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
+            VStack(spacing: 4) {
+                TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
+                FeedbackLine(theme: theme, pasteboard: pasteboard, announce: announce)
+            }
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
         .frame(width: 340)
@@ -59,7 +66,7 @@ struct ContentView: View {
         HStack(spacing: 12) {
             MugView(isHot: brew.isRunning, steam: theme.steam)
             VStack(alignment: .leading, spacing: 1) {
-                Text(brew.isRunning ? "Wide awake" : "Ready to brew")
+                (brew.isRunning ? Text("Wide awake") : Text("Ready to brew"))
                     .font(.system(size: 24, weight: .medium, design: .serif))
                     .accessibilityAddTraits(.isHeader)
                 summary
@@ -80,15 +87,15 @@ struct ContentView: View {
     private var tiles: some View {
         HStack(spacing: 8) {
             FlagTile(
-                flag: "-i", label: "Idle sleep", hint: .idleSleep,
+                flag: "-i", label: String(localized: "Idle sleep"), hint: .idleSleep,
                 voiceOverHint: "Prevent the system from idle sleeping",
                 isOn: $brew.settings.idleSleep, theme: theme)
             FlagTile(
-                flag: "-m", label: "Disk sleep", hint: .diskSleep,
+                flag: "-m", label: String(localized: "Disk sleep"), hint: .diskSleep,
                 voiceOverHint: "Prevent the disk from idle sleeping",
                 isOn: $brew.settings.diskSleep, theme: theme)
             FlagTile(
-                flag: "-s", label: "Sleep on AC", hint: .systemSleep,
+                flag: "-s", label: String(localized: "Sleep on AC"), hint: .systemSleep,
                 voiceOverHint: "Prevent system sleep. Works only on AC power",
                 isOn: $brew.settings.systemSleep, theme: theme)
         }
@@ -113,8 +120,8 @@ struct ContentView: View {
                 isTypingHours: isTypingHours))
             if Lid.exists {
                 // One text of two parts, so VoiceOver reads it as one.
-                (Text("For here, not to go. ").foregroundStyle(brew.isRunning ? theme.text : theme.muted)
-                    + Text("Keep the lid open.").fontWeight(.semibold).foregroundStyle(theme.text))
+                (Text("For here, not to go.").foregroundStyle(brew.isRunning ? theme.text : theme.muted)
+                    + Text(verbatim: " ") + Text("Keep the lid open.").fontWeight(.semibold).foregroundStyle(theme.text))
                     .hintCard(.lid)
                     .accessibilityHint("Closing it usually puts your Mac to sleep")
             }
@@ -184,14 +191,14 @@ struct ContentView: View {
         }
     }
 
-    private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {
+    private func mainButton(_ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(BoxButtonStyle(
                 fill: theme.button, text: theme.buttonText, border: .clear, isWide: true, isBold: true,
                 pressed: theme.buttonPressed, look: mainLook))
     }
 
-    private func secondButton(_ label: String, action: @escaping () -> Void) -> some View {
+    private func secondButton(_ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(label, action: action)
             .buttonStyle(BoxButtonStyle(fill: theme.tint, text: theme.text, border: theme.accent, isWide: true, look: secondLook))
     }

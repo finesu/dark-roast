@@ -1,0 +1,1034 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ of %@ · PID %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ із %2$@ · PID %3$@"
+          }
+        }
+      }
+    },
+    "1 h" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 год"
+          }
+        }
+      }
+    },
+    "5 h" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 год"
+          }
+        }
+      }
+    },
+    "About Dark Roast" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Про Dark Roast"
+          }
+        }
+      }
+    },
+    "Address copied. Spill the beans." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адресу скопійовано. Виливайте душу."
+          }
+        }
+      }
+    },
+    "After that your Mac can sleep as usual." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потім Mac зможе спати, коли захоче."
+          }
+        }
+      }
+    },
+    "An idea by Oleksii Dubenko, designed and built with Claude. This is not an official Anthropic app." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ідея Олексія Дубенка, дизайн і код — разом із Claude. Це не офіційна програма Anthropic."
+          }
+        }
+      }
+    },
+    "and %lld more" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "і ще %lld"
+          }
+        }
+      }
+    },
+    "Apply the new choices" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосувати зміни"
+          }
+        }
+      }
+    },
+    "Auto" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати"
+          }
+        }
+      }
+    },
+    "Check for updates" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевіряти оновлення"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірити оновлення…"
+          }
+        }
+      }
+    },
+    "Click to copy the address. No mail app will pop up." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть, щоб скопіювати адресу. Поштова програма не відкриється."
+          }
+        }
+      }
+    },
+    "Closing it usually puts your Mac to sleep" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Із закритою кришкою Mac зазвичай засинає"
+          }
+        }
+      }
+    },
+    "Closing the lid usually puts your Mac to sleep." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Із закритою кришкою Mac зазвичай засинає."
+          }
+        }
+      }
+    },
+    "Closing the window won’t stop it. Quitting the app will." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вікно можна закрити, команда працюватиме. Вихід із програми її зупинить."
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Згорнуто"
+          }
+        }
+      }
+    },
+    "Confirm Kill all" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підтвердження: прибити всі"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопійовано"
+          }
+        }
+      }
+    },
+    "Copies the command without -w, which ties it to this app" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіює команду без -w, який прив’язує її до цієї програми"
+          }
+        }
+      }
+    },
+    "Copies the command without -w, which ties it to this app." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіює команду для Термінала без -w, який прив’язує її до цієї програми."
+          }
+        }
+      }
+    },
+    "Copies the email address" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копіює адресу пошти"
+          }
+        }
+      }
+    },
+    "Copy command" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопіювати команду"
+          }
+        }
+      }
+    },
+    "Custom hours, 1 to 99" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свій час у годинах, від 1 до 99"
+          }
+        }
+      }
+    },
+    "Disk sleep" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диски"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран"
+          }
+        }
+      }
+    },
+    "Display off" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Погасити"
+          }
+        }
+      }
+    },
+    "Display turns off on Start and may lock your Mac." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старт гасить екран. Mac може попросити пароль."
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розгорнуто"
+          }
+        }
+      }
+    },
+    "Feedback and bugs" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відгуки й баги"
+          }
+        }
+      }
+    },
+    "Feedback and bugs, %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відгуки й баги, %@"
+          }
+        }
+      }
+    },
+    "Five hours, then done" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "П’ять годин, і досить"
+          }
+        }
+      }
+    },
+    "For here, not to go." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тут, не з собою."
+          }
+        }
+      }
+    },
+    "h" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "год"
+          }
+        }
+      }
+    },
+    "Idea? Bug? Fly in your coffee?" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ідея? Баг? Муха в каві?"
+          }
+        }
+      }
+    },
+    "Idle disks won’t go to sleep. Useful with external hard drives." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Навіть без роботи диски не заснуть. Корисно для зовнішніх жорстких дисків."
+          }
+        }
+      }
+    },
+    "Idle sleep" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Простій"
+          }
+        }
+      }
+    },
+    "It turns off on its usual schedule. No barista needed." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Він гасне за звичним розкладом. Бариста не потрібен."
+          }
+        }
+      }
+    },
+    "Keep disks awake" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диски не дрімають"
+          }
+        }
+      }
+    },
+    "Keep on" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не гасити"
+          }
+        }
+      }
+    },
+    "Keep the lid open." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кришку не закривайте."
+          }
+        }
+      }
+    },
+    "Keeps the display on. Adds the -d flag." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран не згасне. Додає ключ -d."
+          }
+        }
+      }
+    },
+    "Kill all" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прибити всі"
+          }
+        }
+      }
+    },
+    "Leave the screen to macOS" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екраном керує macOS"
+          }
+        }
+      }
+    },
+    "Lights out, coffee on" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран спить, кава — ні"
+          }
+        }
+      }
+    },
+    "New versions download automatically" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нові версії завантажуються самі"
+          }
+        }
+      }
+    },
+    "No limit" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без меж"
+          }
+        }
+      }
+    },
+    "Off now" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Погасити"
+          }
+        }
+      }
+    },
+    "On battery, -s has no effect. It needs AC power." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На акумуляторі -s не діє. Потрібна розетка."
+          }
+        }
+      }
+    },
+    "One hour, then done" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Година, і досить"
+          }
+        }
+      }
+    },
+    "Other apps’ caffeinate keeps running." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чужі caffeinate працюватимуть далі."
+          }
+        }
+      }
+    },
+    "Prevent system sleep. Works only on AC power" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не дає системі заснути. Діє лише від розетки"
+          }
+        }
+      }
+    },
+    "Prevent the disk from idle sleeping" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не дає дискам заснути без діла"
+          }
+        }
+      }
+    },
+    "Prevent the system from idle sleeping" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не дає системі заснути без діла"
+          }
+        }
+      }
+    },
+    "Ready to brew" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можна варити"
+          }
+        }
+      }
+    },
+    "Recipe on GitHub" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рецепт на GitHub"
+          }
+        }
+      }
+    },
+    "Restart" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заново"
+          }
+        }
+      }
+    },
+    "Run the command below" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустити команду нижче"
+          }
+        }
+      }
+    },
+    "Runs until you press Stop or quit Dark Roast." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Працює, доки не натиснете «Стоп» або не вийдете з Dark Roast."
+          }
+        }
+      }
+    },
+    "Screen off again" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екране, на добраніч"
+          }
+        }
+      }
+    },
+    "Screen stays on" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран не згасне"
+          }
+        }
+      }
+    },
+    "Settings changed. Restart to apply them." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб зміни подіяли, натисніть «Заново»."
+          }
+        }
+      }
+    },
+    "Sleep on AC" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розетка"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старт"
+          }
+        }
+      }
+    },
+    "Start turns the display off right away. That may lock your Mac." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старт одразу погасить екран. Після цього Mac може попросити пароль."
+          }
+        }
+      }
+    },
+    "Stay awake on power" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На розетці не спимо"
+          }
+        }
+      }
+    },
+    "Stay awake when idle" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не спати від нудьги"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        }
+      }
+    },
+    "Stop every caffeinate" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинити всі caffeinate"
+          }
+        }
+      }
+    },
+    "Stop only this one" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинити лише свій"
+          }
+        }
+      }
+    },
+    "Stops and starts again. The time starts over too." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупиняє й запускає знову. Відлік часу теж почнеться спочатку."
+          }
+        }
+      }
+    },
+    "Stops every caffeinate process of yours" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупиняє всі ваші процеси caffeinate"
+          }
+        }
+      }
+    },
+    "Stronger than -i, but works only while plugged in. On battery it does nothing." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сильніший за -i, але діє лише від розетки. На акумуляторі не робить нічого."
+          }
+        }
+      }
+    },
+    "Take it to Terminal" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Забрати з собою"
+          }
+        }
+      }
+    },
+    "Terminal" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Термінал"
+          }
+        }
+      }
+    },
+    "The display can sleep. The brew goes on." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран хай спить, а кава вариться далі."
+          }
+        }
+      }
+    },
+    "The display sleeps on its usual schedule." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Екран гасне сам, за звичним розкладом."
+          }
+        }
+      }
+    },
+    "The display won’t go to sleep while caffeinate runs." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поки працює caffeinate, екран не засне."
+          }
+        }
+      }
+    },
+    "The list has changed, so nothing was stopped. It now has %lld processes that other apps started:" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Список змінився, тому нічого не зупинено. Тепер у ньому %lld чужий процес:"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Список змінився, тому нічого не зупинено. Тепер у ньому %lld чужі процеси:"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Список змінився, тому нічого не зупинено. Тепер у ньому %lld чужих процесів:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Список змінився, тому нічого не зупинено. Тепер у ньому %lld чужих процесів:"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The list has changed, so nothing was stopped. It now has a process that another app started:" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Список змінився, тому нічого не зупинено. Тепер у ньому чужий процес:"
+          }
+        }
+      }
+    },
+    "This also stops %lld processes that other apps started, possibly Claude Code:" : {
+      "localizations" : {
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Це зупинить ще й %lld чужий процес, можливо, від Claude Code:"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Це зупинить ще й %lld чужі процеси, можливо, від Claude Code:"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Це зупинить ще й %lld чужих процесів, можливо, від Claude Code:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Це зупинить ще й %lld чужих процесів, можливо, від Claude Code:"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This also stops a process that another app started, possibly Claude Code:" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це зупинить ще й чужий процес, можливо, від Claude Code:"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Час"
+          }
+        }
+      }
+    },
+    "Tiny Mac app for caffeinate. Screen off, Mac awake." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Крихітна програма для caffeinate. Екран спить, Mac — ні."
+          }
+        }
+      }
+    },
+    "Turns the display off now. The brew goes on." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Гасить екран просто зараз. Кава вариться далі."
+          }
+        }
+      }
+    },
+    "Type 1 to 99 hours. Then your Mac can sleep again." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Від 1 до 99 годин. Потім Mac зможе заснути."
+          }
+        }
+      }
+    },
+    "Type whole hours, from 1 to 99." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Впишіть кількість годин, від 1 до 99."
+          }
+        }
+      }
+    },
+    "Until you stop it" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доки не зупините"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версія %@"
+          }
+        }
+      }
+    },
+    "Why keep it open?" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чому не закривати?"
+          }
+        }
+      }
+    },
+    "Wide awake" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ока не змикає"
+          }
+        }
+      }
+    },
+    "With no flags, caffeinate works the same as -i." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без ключів caffeinate працює так само, як -i."
+          }
+        }
+      }
+    },
+    "Your Mac can sleep as usual" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac може спати, коли захоче"
+          }
+        }
+      }
+    },
+    "Your Mac won’t fall asleep just because nobody touches it. Usually this one is enough." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac не засне лише тому, що його ніхто не чіпає. Зазвичай вистачає тільки цього."
+          }
+        }
+      }
+    },
+    "Your own number" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Своя порція"
+          }
+        }
+      }
+    },
+    "Your own number of hours, 1 to 99" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Своя кількість годин, від 1 до 99"
+          }
+        }
+      }
+    },
+    "Yours and other apps’. If there are others, it asks first." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "І свої, і чужі. Якщо є чужі, спершу запитає."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

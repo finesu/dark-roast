@@ -11,7 +11,7 @@ final class VoiceOverHintTests: XCTestCase {
             caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
             listProcesses: { [] }, terminate: { _ in .gone }, play: { _ in })
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 475), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource()))
         window.orderBack(nil)
@@ -28,6 +28,7 @@ final class VoiceOverHintTests: XCTestCase {
             "Custom hours, 1 to 99": "Your own number of hours, 1 to 99",
             "Kill all": "Stops every caffeinate process of yours",
             "Copy command": "Copies the command without -w, which ties it to this app",
+            "Feedback and bugs, darkroast@dubenko.me": "Copies the email address",
         ]
         if Lid.exists { expected["For here, not to go. Keep the lid open."] = "Closing it usually puts your Mac to sleep" }
         var found: [String: String] = [:]

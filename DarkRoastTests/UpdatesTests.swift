@@ -346,7 +346,7 @@ final class SparkleSettingsTests: XCTestCase {
             for expected in [false, true, false, true] {
                 for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                     NSApp.postEvent(try XCTUnwrap(NSEvent.mouseEvent(
-                        with: type, location: CGPoint(x: 100, y: window.contentLayoutRect.height - 317),
+                        with: type, location: CGPoint(x: 100, y: window.contentLayoutRect.height - 339),
                         modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)),
                         atStart: false)

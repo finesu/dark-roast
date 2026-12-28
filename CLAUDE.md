@@ -65,6 +65,8 @@ Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't
 - `DarkRoast/WindowDrag.swift`: moves the window when it is dragged by an empty place or by its title, and gives the controls their mouse cursors.
 - `DarkRoast/HoursField.swift`: the field for the user's own number of hours.
 - `DarkRoast/TerminalPane.swift`: the pane that shows what has run, and shows and copies the command.
+- `DarkRoast/FeedbackLine.swift`: the line under the pane. A click copies the feedback address, it never opens a mail app.
+- `DarkRoast/Localizable.xcstrings`: the Ukrainian texts, by the English ones. The app follows the list of languages in macOS: the first one it has, Ukrainian or English, and English if it has none of them.
 - `DarkRoast/CommandText.swift`: the command inside the pane. Only the command can be selected, not the `$` or the cursor.
 - `DarkRoast/MugView.swift`, `DarkRoast/Theme.swift`: the mug and the design's colors.
 - `DarkRoast/CaffeinateSettings.swift`: the user's choices and the command they turn into. Pure, runs nothing.
@@ -75,7 +77,7 @@ Never edit `appcast.xml` by hand: the app refuses a feed whose signature doesn't
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
 - `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document. The default look is dark on purpose, the same as the dark one, and clear and tinted have mono colors. Xcode also makes the plain icon for older macOS from it.
-- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests`, `PointerTests`, `PressLookTests`, `HighlightTests` and `HintCardTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests`, `PointerTests`, `PressLookTests`, `HighlightTests`, `HintCardTests` and `FeedbackLineTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows. `TranslationTests` checks the catalog and measures the Ukrainian texts in their places. The shared scheme runs all tests in English, whatever the Mac's language is.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 - `.github/workflows/release.yml`: runs `tools/release.sh` by hand and ends with a draft release. It never publishes and never makes a tag.
 
@@ -88,6 +90,8 @@ Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don'
 - Kill all is the one exception: it sends SIGTERM to this user's processes whose program is `/usr/bin/caffeinate`, after a warning if other apps started any. Each PID is checked right before the signal. No `killall`, because it goes by a name that any program can use.
 - Tests never signal a process they didn't start. Pass `Brew` a list and a signal of your own.
 - Tests never run the real `pmset displaysleepnow`: it turns the screen off. Pass a stand-in to `Brew`.
+- Every new text of the app needs both languages: English in the code and Ukrainian in `Localizable.xcstrings`. A build on the command line doesn't add it there. SwiftUI looks up only literals. A `String` needs `String(localized:)`, and so does each side of a `? :`. What must not be translated is `Text(verbatim:)`.
+- What the pane prints stays English: no `String(localized:)` in `printCommand` and `printOutput`, and errors go through `Brew.english`.
 - `-d` and `pmset displaysleepnow` never appear together.
 - No `.help`: it brings the system tooltip back, next to the hint card. A new control gets `.hintCard` for the eyes and, if VoiceOver needs a text too, `.accessibilityHint`.
 - The hint card never takes the mouse, the keyboard or an event, and VoiceOver doesn't find it. Tests move the pointer by calling `HintTracker.Area`, because macOS sends hovering only for the real mouse.

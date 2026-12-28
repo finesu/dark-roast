@@ -46,7 +46,7 @@ struct HoursField: View {
     }
 
     private var field: some View {
-        TextField("", text: $text)
+        TextField(text: $text) { Text(verbatim: "") }
             .textFieldStyle(.plain)
             .focused(isFocused)
             .tint(theme.accent)

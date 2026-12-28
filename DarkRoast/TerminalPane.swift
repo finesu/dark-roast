@@ -37,10 +37,10 @@ struct TerminalPane: View {
             }
             .cursor(.pointingHand)
             .accessibilityLabel("Terminal")
-            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
             Spacer()
             Button(action: copy) {
-                Text(showsCopied ? "Copied" : "Copy command").headerButton()
+                (showsCopied ? Text("Copied") : Text("Copy command")).headerButton()
             }
             .cursor(.pointingHand)
             .hintCard(.copyCommand)

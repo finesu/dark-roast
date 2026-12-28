@@ -55,7 +55,7 @@ final class HintTests: XCTestCase {
         let hints = DisplayMode.allCases.map {
             settings(true, true, true, $0).hint(onBattery: false, isRunning: true, needsRestart: false, isTypingHours: false)
         }
-        XCTAssertEqual(hints, ["The display can sleep, your Mac stays awake.", keepOn, auto])
+        XCTAssertEqual(hints, ["The display can sleep. The brew goes on.", keepOn, auto])
     }
 
     func testTypingHintWinsOverEverythingButRestart() {

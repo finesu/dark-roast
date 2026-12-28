@@ -6,7 +6,7 @@ struct MugView: View {
     let steam: Color
 
     private var color: Color { isHot ? Theme.clay : Theme.idleMug }
-    private static let size = 56.0
+    static let size = 56.0
     private static let scale = size / 64
 
     var body: some View {

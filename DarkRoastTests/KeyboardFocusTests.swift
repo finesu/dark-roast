@@ -30,7 +30,7 @@ final class KeyboardFocusTests: XCTestCase {
             play: { _ in })
         pasteboard = .withUniqueName()
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 475), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard, haptic: {}))
         window.makeKeyAndOrderFront(nil)
@@ -126,6 +126,16 @@ final class KeyboardFocusTests: XCTestCase {
         try await space()
         XCTAssertNil(brew.killAllWarning)
         await waitForStop()
+    }
+
+    /// It is the last control, under the terminal.
+    func testTabReachesTheFeedbackLineAndSpaceCopiesTheAddress() async throws {
+        try await focusHours()
+        for _ in 0..<20 where focusedHint != .feedback { try await tab() }
+        XCTAssertEqual(focusedHint, .feedback)
+        try await space()
+        XCTAssertEqual(pasteboard.string(forType: .string), "darkroast@dubenko.me")
+        XCTAssertFalse(brew.isRunning)
     }
 
     // MARK: Space held down
@@ -234,6 +244,14 @@ final class KeyboardFocusTests: XCTestCase {
     }
 
     private var isTyping: Bool { (window.firstResponder as? NSTextView)?.isEditable == true }
+
+    /// The view of the hint cards knows which control has the focus.
+    private var focusedHint: ControlHint? {
+        func find(_ view: NSView) -> HintTracker.Area? {
+            view as? HintTracker.Area ?? view.subviews.lazy.compactMap(find).first
+        }
+        return window.contentView.flatMap(find)?.controls.first(where: \.isFocused)?.hint
+    }
 
     private func pause() async throws { try await Task.sleep(for: .milliseconds(200)) }
 
