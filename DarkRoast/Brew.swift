@@ -199,7 +199,7 @@ final class Brew {
             return
         }
         if let stranger = targets.first(where: { !$0.isCaffeinate }) {
-            printOutput("Nothing stopped: PID \(stranger.pid) is \(stranger.name), but killall takes it for caffeinate")
+            printOutput("Nothing stopped: killall would also end PID \(stranger.pid), \(stranger.path ?? "an unknown program")")
             return
         }
         // Only this app's own processes are its children.

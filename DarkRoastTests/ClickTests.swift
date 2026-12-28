@@ -213,7 +213,7 @@ final class ClickTests: XCTestCase {
     // MARK: Helpers
 
     private let stranger = CaffeinateProcess(
-        pid: 48107, parentPID: 1, userID: getuid(), name: "caffeinate", arguments: ["caffeinate", "-i", "-t", "300"],
+        pid: 48107, parentPID: 1, userID: getuid(), path: "/usr/bin/caffeinate", arguments: ["caffeinate", "-i", "-t", "300"],
         startedAt: 0)
 
     private var texts: [String] { brew.log.map(\.text) }

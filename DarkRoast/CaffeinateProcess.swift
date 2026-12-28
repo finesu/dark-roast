@@ -12,8 +12,8 @@ struct CaffeinateProcess: Equatable, Sendable {
     let parentPID: Int32
     /// The real user ID, which `killall` goes by.
     let userID: uid_t
-    /// The name of the program file. A program can't make it up.
-    let name: String
+    /// The program file. Nil if macOS doesn't tell. Any file can be named `caffeinate`, so the folder counts too.
+    let path: String?
     /// The first one is the name it was started under. Nil when macOS doesn't tell, as for other users' processes.
     let arguments: [String]?
     /// In microseconds.
@@ -21,20 +21,20 @@ struct CaffeinateProcess: Equatable, Sendable {
 
     var id: ID { ID(pid: pid, startedAt: startedAt) }
 
-    var isCaffeinate: Bool { name == "caffeinate" }
+    var isCaffeinate: Bool { path == "/usr/bin/caffeinate" }
 
     /// Whether `killall caffeinate` ends it. `killall` looks only at this user's processes, and not at the file
     /// but at the name a process was started under, without the folder. That name can be anything.
-    /// If it can't be read, the answer is yes for a real `caffeinate`: better one warning too many.
+    /// If it can't be read, the answer is yes, unless the file is known to be another program.
     var isMatchedByKillall: Bool {
         guard userID == getuid() else { return false }
-        guard let startedAs = arguments?.first else { return isCaffeinate }
+        guard let startedAs = arguments?.first else { return path == nil || isCaffeinate }
         return startedAs.split(separator: "/", omittingEmptySubsequences: false).last == "caffeinate"
     }
 
     /// The command on one line, without the folder. Only for showing.
     var commandLine: String {
-        ([name] + (arguments ?? []).dropFirst()).joined(separator: " ")
+        (["caffeinate"] + (arguments ?? []).dropFirst()).joined(separator: " ")
             .split(whereSeparator: \.isNewline).joined(separator: " ")
     }
 }
@@ -48,9 +48,13 @@ extension CaffeinateProcess {
             guard info.kp_proc.p_stat != SZOMB else { return nil }
             let started = info.kp_proc.p_un.__p_starttime
             let userID = info.kp_eproc.e_pcred.p_ruid
+            let pid = info.kp_proc.p_pid
+            let path = path(of: pid)
+            let arguments = userID == getuid() ? arguments(of: pid, buffer: &buffer) : nil
+            // It may have ended since the list was made. Then there is nothing to read.
+            if path == nil || arguments == nil, kill(pid, 0) != 0, errno == ESRCH { return nil }
             let process = CaffeinateProcess(
-                pid: info.kp_proc.p_pid, parentPID: info.kp_eproc.e_ppid, userID: userID, name: name(of: info),
-                arguments: userID == getuid() ? arguments(of: info.kp_proc.p_pid, buffer: &buffer) : nil,
+                pid: pid, parentPID: info.kp_eproc.e_ppid, userID: userID, path: path, arguments: arguments,
                 startedAt: Int(started.tv_sec) * 1_000_000 + Int(started.tv_usec))
             return process.isCaffeinate || process.isMatchedByKillall ? process : nil
         }
@@ -84,8 +88,11 @@ extension CaffeinateProcess {
 
     private static func currentError() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
 
-    private static func name(of info: kinfo_proc) -> String {
-        withUnsafeBytes(of: info.kp_proc.p_comm) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    /// Works for other users' processes too, without admin rights.
+    private static func path(of pid: Int32) -> String? {
+        var buffer = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        return length > 0 ? String(decoding: buffer.prefix(Int(length)), as: UTF8.self) : nil
     }
 
     /// macOS returns the number of arguments, the path of the program, a few zeros,

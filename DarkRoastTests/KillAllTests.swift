@@ -201,7 +201,7 @@ final class KillAllTests: XCTestCase {
     func testAnotherProgramUnderTheSameNameIsNotTouched() async throws {
         let impostor = try start("/bin/bash", ["-c", "exec -a caffeinate sleep 60"])
         await wait("sleep") { self.list().contains { $0.pid == impostor.processIdentifier } }
-        let line = "Nothing stopped: PID \(impostor.processIdentifier) is sleep, but killall takes it for caffeinate"
+        let line = "Nothing stopped: killall would also end PID \(impostor.processIdentifier), /bin/sleep"
         brew.killAll()
         XCTAssertNil(brew.killAllWarning)
         XCTAssertEqual(texts, [line])
@@ -219,6 +219,20 @@ final class KillAllTests: XCTestCase {
         XCTAssertEqual(killallCalls(), "")
         XCTAssertTrue(impostor.isRunning)
         XCTAssertTrue(stranger.isRunning)
+    }
+
+    /// Both the file and the launch name are `caffeinate`. Only the folder gives it away.
+    func testAnotherProgramInAFileOfTheSameNameIsNotTouched() async throws {
+        let impostor = try startImpostor()
+        brew.killAll()
+        XCTAssertNil(brew.killAllWarning)
+        brew.confirmKillAll()
+        try await settle()
+        XCTAssertEqual(killallCalls(), "")
+        XCTAssertTrue(impostor.isRunning)
+        XCTAssertEqual(texts, [
+            "Nothing stopped: killall would also end PID \(impostor.processIdentifier), \(folder.realPath)/caffeinate",
+        ])
     }
 
     // MARK: Failures
@@ -338,7 +352,7 @@ final class KillAllTests: XCTestCase {
         XCTAssertEqual(second.commandLine, "caffeinate -i -t 60")
         for process in [first, second] {
             XCTAssertEqual(process.userID, getuid())
-            XCTAssertEqual(process.name, "caffeinate")
+            XCTAssertEqual(process.path, "/usr/bin/caffeinate")
             XCTAssertTrue(process.isMatchedByKillall)
             XCTAssertEqual(Double(process.startedAt) / 1_000_000, Date().timeIntervalSince1970, accuracy: 10)
         }
@@ -362,7 +376,8 @@ final class KillAllTests: XCTestCase {
         XCTAssertFalse(made(arguments: ["caffeinate2"]).isMatchedByKillall)
         XCTAssertFalse(made(arguments: ["/caffeinate/other"]).isMatchedByKillall)
         XCTAssertTrue(made(arguments: nil).isMatchedByKillall)
-        XCTAssertFalse(made(name: "sleep", arguments: nil).isMatchedByKillall)
+        XCTAssertFalse(made(path: "/bin/sleep", arguments: nil).isMatchedByKillall)
+        XCTAssertTrue(made(path: nil, arguments: nil).isMatchedByKillall)
         XCTAssertFalse(made(userID: 0, arguments: ["caffeinate"]).isMatchedByKillall)
     }
 
@@ -404,7 +419,7 @@ final class KillAllTests: XCTestCase {
         let result = running().compactMap { process -> CaffeinateProcess? in
             if foreign.contains(process.pid) {
                 return CaffeinateProcess(
-                    pid: process.pid, parentPID: 1, userID: process.userID, name: process.name,
+                    pid: process.pid, parentPID: 1, userID: process.userID, path: process.path,
                     arguments: process.arguments, startedAt: process.startedAt)
             }
             return process.parentPID == getpid() && process.arguments?.contains("-w") == true ? process : nil
@@ -416,9 +431,9 @@ final class KillAllTests: XCTestCase {
     }
 
     private func made(
-        pid: Int32 = 1, userID: uid_t = getuid(), name: String = "caffeinate", arguments: [String]? = nil, startedAt: Int = 0
+        pid: Int32 = 1, userID: uid_t = getuid(), path: String? = "/usr/bin/caffeinate", arguments: [String]? = nil, startedAt: Int = 0
     ) -> CaffeinateProcess {
-        CaffeinateProcess(pid: pid, parentPID: 1, userID: userID, name: name, arguments: arguments, startedAt: startedAt)
+        CaffeinateProcess(pid: pid, parentPID: 1, userID: userID, path: path, arguments: arguments, startedAt: startedAt)
     }
 
     /// Exits with 1 when there is nothing to signal, like the real one.
@@ -458,6 +473,23 @@ final class KillAllTests: XCTestCase {
         return process
     }
 
+    /// A copy of `sleep`. macOS runs a copy of its own programs only after they are signed again.
+    private func startImpostor() throws -> Process {
+        let program = folder.appending(path: "caffeinate")
+        try FileManager.default.copyItem(at: URL(filePath: "/bin/sleep"), to: program)
+        let codesign = Process()
+        codesign.executableURL = URL(filePath: "/usr/bin/codesign")
+        codesign.arguments = ["--force", "--sign", "-", program.path]
+        codesign.standardError = FileHandle.nullDevice
+        try codesign.run()
+        codesign.waitUntilExit()
+        XCTAssertEqual(codesign.terminationStatus, 0)
+        let process = try start(program.path, ["60"])
+        usleep(200_000)
+        XCTAssertTrue(process.isRunning)
+        return process
+    }
+
     private func end(_ process: Process) async {
         process.terminate()
         await wait("the end of \(process.processIdentifier)") { !process.isRunning }
@@ -480,5 +512,14 @@ final class KillAllTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(20))
         }
         XCTFail("Waited 5 seconds for: \(what). The pane: \(texts)", file: file, line: line)
+    }
+}
+
+private extension URL {
+    /// macOS names a running program without links in its path: /private/var, not /var.
+    var realPath: String {
+        guard let path = realpath(path, nil) else { return self.path }
+        defer { free(path) }
+        return String(cString: path)
     }
 }
