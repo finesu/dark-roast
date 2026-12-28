@@ -23,11 +23,10 @@ final class DockClickTests: XCTestCase {
 
     func testVisibleMainWindowStaysBehindAbout() async throws {
         try await openAbout()
+        try checkAboutIsInFront("after About opened")
         clickDock()
         try await Task.sleep(for: .milliseconds(500))
-        let order = NSApp.orderedWindows
-        XCTAssertLessThan(
-            try XCTUnwrap(order.firstIndex(of: XCTUnwrap(about))), try XCTUnwrap(order.firstIndex(of: main)))
+        try checkAboutIsInFront("after the Dock click")
     }
 
     func testClosedMainWindowOpens() async throws {
@@ -51,6 +50,20 @@ final class DockClickTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// `orderedWindows` has closed and hidden windows too, after the visible ones. So a window that isn't on the screen
+    /// at all, because someone closed it or hid the app during the test, would look like one that is behind.
+    private func checkAboutIsInFront(_ when: String, line: UInt = #line) throws {
+        let about = try XCTUnwrap(about)
+        let state = "\(when). App hidden: \(NSApp.isHidden), active: \(NSApp.isActive), "
+            + "on this Space: About \(about.isOnActiveSpace), main \(main.isOnActiveSpace)"
+        XCTAssertTrue(about.isVisible, "About isn't on the screen \(state)", line: line)
+        XCTAssertTrue(main.isVisible, "The main window isn't on the screen \(state)", line: line)
+        let order = NSApp.orderedWindows
+        XCTAssertLessThan(
+            try XCTUnwrap(order.firstIndex(of: about)), try XCTUnwrap(order.firstIndex(of: main)),
+            "About is behind \(state)", line: line)
+    }
 
     private var mainWindow: NSWindow? { NSApp.windows.first { $0.identifier?.rawValue == AppDelegate.mainWindowID } }
 
