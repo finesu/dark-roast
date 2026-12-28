@@ -142,7 +142,7 @@ notarize() {
     local account=(--key "$key" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
     trap 'rm -f "$work/notary.p8"' EXIT
     (umask 077; printf '%s\n' "$NOTARY_KEY" >"$key")
-    xcrun notarytool submit "$file" "${account[@]}" --wait --timeout 20m --output-format json >"$result" || true
+    xcrun notarytool submit "$file" "${account[@]}" --wait --timeout 40m --output-format json >"$result" || true
     cat "$result"; echo
     if [[ $(jq -r '.status' "$result") != Accepted ]]; then
         id=$(jq -r '.id // empty' "$result")

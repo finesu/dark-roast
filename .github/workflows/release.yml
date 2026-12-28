@@ -16,7 +16,7 @@ jobs:
   release:
     name: Build, notarize and draft
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     # Holds the secrets, and waits for an approval.
     environment: release
     permissions:
