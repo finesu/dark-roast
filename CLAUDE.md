@@ -44,7 +44,7 @@ open "build/Build/Products/Debug/Dark Roast.app"
 - `DarkRoast/PowerSource.swift`: tells whether the Mac is on battery.
 - `DarkRoast/Lid.swift`: tells whether the Mac has a lid.
 - `DarkRoast/AppIcon.icon`: the app icon, an Icon Composer document. The default look is dark on purpose, the same as the dark one, and clear and tinted have mono colors. Xcode also makes the plain icon for older macOS from it.
-- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
+- `DarkRoastTests/`: tests. `BrewTests` and `KillAllTests` run the real `caffeinate`, `ClickTests` and `PointerTests` send real mouse events, `KeyboardFocusTests` is skipped unless Keyboard navigation is on and the app is in front, `DockClickTests` and `RealWindowDragTests` use the app's own windows.
 - `.github/workflows/ci.yml`: build and test, only for PRs that are not drafts.
 
 Xcode picks up files added to `DarkRoast/` and `DarkRoastTests/` by itself. Don't list them in `project.pbxproj`.
