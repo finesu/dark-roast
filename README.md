@@ -37,7 +37,7 @@ It's just `caffeinate` with better manners.
 
 The app is signed and notarized by Apple. It never asks for admin rights to keep your Mac awake.
 
-It needs macOS 14 or later. So far it has been tried only on newer versions, not on macOS 14 itself.
+It needs macOS 14 or later. It has been tried only on newer versions, not on macOS 14 itself. If something is off there, [open an issue](https://github.com/finesu/dark-roast/issues).
 
 ## How it works
 
