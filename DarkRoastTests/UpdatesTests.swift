@@ -91,9 +91,44 @@ final class UpdatesTests: XCTestCase {
         XCTAssertTrue(updates.isOn)
     }
 
-    /// The menu of the running app. The item is disabled, because the updater doesn't start during tests.
-    func testMenuItemIsUnderAboutAndTheUpdaterIsNotStarted() throws {
+    /// The updater of the running app. Once started, Sparkle is always either able to check or in a session,
+    /// also while its first check runs. So this doesn't depend on when the test runs.
+    func testUpdaterOfTheRunningAppIsNotStarted() throws {
+        // SwiftUI keeps the app's delegate to itself, but About has the same `updates`.
+        try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu).performActionForItem(at: 0)
+        let about = try XCTUnwrap(NSApp.windows.first { $0.title == "About Dark Roast" })
+        defer { about.close() }
+        let updates = try XCTUnwrap(about.contentViewController as? NSHostingController<AboutView>).rootView.updates
+        let engine = try XCTUnwrap(Mirror(reflecting: updates).descendant("engine") as? SparkleEngine)
+        let updater = try XCTUnwrap(Mirror(reflecting: engine).descendant("updater") as? NSObject)
+        XCTAssertEqual(updater.value(forKey: "canCheckForUpdates") as? Bool, false)
+        XCTAssertEqual(updater.value(forKey: "sessionInProgress") as? Bool, false)
+    }
+
+    /// Outside the tests the app does start it. The variable is what tells the app that it is being tested.
+    func testLaunchStartsTheUpdaterOnlyOutsideTests() throws {
+        let variable = "XCTestConfigurationFilePath"
+        let value = try XCTUnwrap(ProcessInfo.processInfo.environment[variable])
+        let brew = Brew(
+            caffeinate: URL(filePath: "/usr/bin/true"), pmset: URL(filePath: "/usr/bin/true"),
+            listProcesses: { [] }, terminate: { _ in .sent })
+        let engine = EngineStandIn()
+        let delegate = AppDelegate(brew: brew, updates: Updates(engine: engine))
+        let launched = Notification(name: NSApplication.didFinishLaunchingNotification)
+
+        delegate.applicationDidFinishLaunching(launched)
+        XCTAssertFalse(engine.canCheck)
+
+        unsetenv(variable)
+        defer { setenv(variable, value, 1) }
+        delegate.applicationDidFinishLaunching(launched)
+        XCTAssertTrue(engine.canCheck)
+    }
+
+    func testMenuItemIsUnderAbout() throws {
         let menu = try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu)
+        // SwiftUI refreshes its items only when the menu opens.
+        menu.delegate?.menuNeedsUpdate?(menu)
         menu.update()
         XCTAssertEqual(menu.items.prefix(3).map(\.title), ["About Dark Roast", "Check for Updates…", ""])
         XCTAssertTrue(menu.items[2].isSeparatorItem)
