@@ -9,6 +9,7 @@ import XCTest
 final class KeyboardFocusTests: XCTestCase {
     private var brew: Brew!
     private var window: NSWindow!
+    private var pasteboard: NSPasteboard!
     /// What Kill all finds. Nothing is signaled.
     private let stranger = CaffeinateProcess(pid: 48107, parentPID: 1, userID: getuid(), arguments: nil, startedAt: 0)
 
@@ -17,10 +18,11 @@ final class KeyboardFocusTests: XCTestCase {
         brew = Brew(
             caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
             listProcesses: { [stranger] in [stranger] }, terminate: { _ in .gone })
+        pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource()))
+        window.contentView = NSHostingView(rootView: ContentView(brew: brew, power: PowerSource(), pasteboard: pasteboard))
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         for _ in 0..<100 where !window.isKeyWindow { try await Task.sleep(for: .milliseconds(20)) }
@@ -30,6 +32,7 @@ final class KeyboardFocusTests: XCTestCase {
     override func tearDown() async throws {
         brew?.stopBeforeQuit()
         window?.close()
+        pasteboard?.releaseGlobally()
     }
 
     func testSpaceStartsStopsAndStartsAgain() async throws {
