@@ -208,6 +208,8 @@ final class UpdatesTests: XCTestCase {
             info["SUFeedURL"] as? String, "https://github.com/finesu/dark-roast/releases/latest/download/appcast.xml")
         XCTAssertEqual(info["SUPublicEDKey"] as? String, "DryGmoVB/5qWmyQtwavdpHNYPIgrvTTb8rhlury0dBo=")
         XCTAssertEqual(info["SUVerifyUpdateBeforeExtraction"] as? Bool, true)
+        XCTAssertEqual(info["SURequireSignedFeed"] as? Bool, true)
+        XCTAssertEqual(info["SURequireFeedBundleIdentifier"] as? Bool, true)
         XCTAssertEqual(info["SUEnableSystemProfiling"] as? Bool, false)
         XCTAssertEqual(info["SUEnableAutomaticChecks"] as? Bool, true)
         XCTAssertEqual(info["SUAutomaticallyUpdate"] as? Bool, true)

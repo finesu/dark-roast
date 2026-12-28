@@ -14,5 +14,9 @@
 	<string>DryGmoVB/5qWmyQtwavdpHNYPIgrvTTb8rhlury0dBo=</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
 </dict>
 </plist>
