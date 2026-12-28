@@ -15,7 +15,7 @@ macOS already has `caffeinate`, a command that keeps the Mac from going to sleep
 | No system sleep on AC power | `caffeinate -s` |
 | Keep the display on | `caffeinate -d` |
 | Turn the display off now | `pmset displaysleepnow` |
-| Stop every `caffeinate` on the Mac | `killall caffeinate` |
+| Stop every `caffeinate` of yours | `kill` with their process IDs |
 
 A small terminal in the window shows the exact commands. The app lives in the Dock, with no menu bar icon.
 

@@ -182,6 +182,45 @@ final class BrewTests: XCTestCase {
         XCTAssertTrue(brew.needsRestart)
     }
 
+    func testTypedHoursWhileRunning() throws {
+        let brew = try makeBrew()
+        brew.settings.limit = .fiveHours
+        brew.start()
+        brew.typeHours(Hours(typed: "7"))
+        XCTAssertTrue(brew.needsRestart)
+        XCTAssertEqual(brew.nextCommand, "caffeinate -ims -t 25200\(watch) & pmset displaysleepnow")
+        // The same command as the preset that runs.
+        brew.typeHours(Hours(typed: "5"))
+        XCTAssertFalse(brew.needsRestart)
+        brew.typeHours(Hours(typed: "7"))
+        brew.restart()
+        let run = try XCTUnwrap(brew.run)
+        XCTAssertEqual(run.summary(at: run.startedAt + 65), "01:05 of 7:00:00 · PID \(run.pid)")
+    }
+
+    func testEmptyHoursGoBackToTheLastPreset() throws {
+        let brew = try makeBrew()
+        brew.typeHours(Hours(typed: "7"))
+        brew.typeHours(nil)
+        XCTAssertEqual(brew.settings.limit, .none)
+
+        brew.settings.limit = .oneHour
+        brew.settings.limit = .fiveHours
+        brew.typeHours(Hours(typed: "7"))
+        brew.settings.diskSleep = false
+        brew.typeHours(nil)
+        XCTAssertEqual(brew.settings.limit, .fiveHours)
+        XCTAssertNil(brew.typedHours)
+    }
+
+    func testPresetKeepsTheTypedHours() throws {
+        let brew = try makeBrew()
+        brew.typeHours(Hours(typed: "7"))
+        brew.settings.limit = .oneHour
+        XCTAssertEqual(brew.typedHours?.count, 7)
+        XCTAssertEqual(brew.settings.arguments, ["-ims", "-t", "3600"])
+    }
+
     func testSwappingOffNowAndAutoNeedsNoRestart() throws {
         let brew = try makeBrew()
         brew.start()
@@ -312,7 +351,10 @@ final class BrewTests: XCTestCase {
     // MARK: Helpers
 
     private func makeBrew(caffeinate: URL = caffeinate, pmset: URL? = nil, watchedPID: Int32 = getpid()) throws -> Brew {
-        let brew = Brew(caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), watchedPID: watchedPID)
+        // Kill all has its own tests.
+        let brew = Brew(
+            caffeinate: caffeinate, pmset: try pmset ?? standInPmset(), listProcesses: { [] },
+            terminate: { _ in .gone }, watchedPID: watchedPID)
         brews.append(brew)
         return brew
     }

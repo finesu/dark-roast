@@ -17,7 +17,7 @@ final class Brew {
         /// The line under the title: the time so far, the limit if there is one, and the PID.
         func summary(at now: Date) -> String {
             let time = Self.clock(max(0, Int(now.timeIntervalSince(startedAt))))
-            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.rawValue)
+            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.seconds)
             return "\(time)\(limit) · PID \(pid)"
         }
 
@@ -35,20 +35,42 @@ final class Brew {
         let isCommand: Bool
     }
 
-    var settings = CaffeinateSettings()
+    var settings = CaffeinateSettings() {
+        didSet {
+            if case .custom = settings.limit { return }
+            lastPreset = settings.limit
+        }
+    }
+    /// The number in the hours field. It stays there when a preset is picked.
+    private(set) var typedHours: Hours?
+    /// What the time goes back to when the hours field is emptied.
+    private var lastPreset = TimeLimit.none
     private(set) var run: Run?
     private(set) var log: [Line] = []
+    /// The processes of other apps that Kill all would end too. Nil when there is nothing to confirm.
+    private(set) var killAllWarning: [CaffeinateProcess]?
 
     private let caffeinate: URL
     private let pmset: URL
+    /// Not private, so a test can check which list the app uses. It only reads.
+    let listProcesses: () throws -> [CaffeinateProcess]
+    private let terminate: (CaffeinateProcess) -> CaffeinateProcess.Signal
     private let watchedPID: Int32
+    private var isKillingAll = false
     private var nextLineID = 0
 
-    /// The paths have no default values, so a test can't turn the display off by accident.
+    /// The programs, the list and the signal have no default values, so a test can't turn the display off
+    /// or end other apps' processes by accident.
     /// `caffeinate` watches this app, so it ends by itself when the app crashes or is force-quit.
-    init(caffeinate: URL, pmset: URL, watchedPID: Int32 = ProcessInfo.processInfo.processIdentifier) {
+    init(
+        caffeinate: URL, pmset: URL, listProcesses: @escaping () throws -> [CaffeinateProcess],
+        terminate: @escaping (CaffeinateProcess) -> CaffeinateProcess.Signal,
+        watchedPID: Int32 = ProcessInfo.processInfo.processIdentifier
+    ) {
         self.caffeinate = caffeinate
         self.pmset = pmset
+        self.listProcesses = listProcesses
+        self.terminate = terminate
         self.watchedPID = watchedPID
     }
 
@@ -74,6 +96,11 @@ final class Brew {
 
     /// Without `-w`: pasted into Terminal, it would end that command together with this app.
     var commandToCopy: String { settings.shellLine }
+
+    func typeHours(_ hours: Hours?) {
+        typedHours = hours
+        settings.limit = hours.map { .custom($0) } ?? lastPreset
+    }
 
     func start() {
         guard run == nil else { return }
@@ -145,6 +172,100 @@ final class Brew {
         printOutput("[1]  + \(ending) \(run.settings.caffeinateLine)")
         self.run = nil
     }
+
+    // MARK: Kill all
+
+    /// Ends every `caffeinate` of this user. Asks first if other apps started any of them.
+    func killAll() {
+        guard killAllWarning == nil else { return }
+        killAll(unlessNewSince: [])
+    }
+
+    func confirmKillAll() {
+        guard let shown = killAllWarning else { return }
+        killAllWarning = nil
+        killAll(unlessNewSince: shown)
+    }
+
+    func cancelKillAll() { killAllWarning = nil }
+
+    /// `shown` is what the user has already agreed to end. A process that isn't in it brings the warning back.
+    private func killAll(unlessNewSince shown: [CaffeinateProcess]) {
+        guard !isKillingAll else { return }
+        let targets: [CaffeinateProcess]
+        do {
+            targets = try listProcesses().filter(\.isMine)
+        } catch {
+            // Without the list there is no way to warn, so it doesn't kill.
+            printOutput("Nothing stopped: can't read the process list. \(error.localizedDescription)")
+            return
+        }
+        // Only this app's own processes are its children.
+        let foreign = targets.filter { $0.parentPID != getpid() }
+        let agreed = Set(shown.map(\.id))
+        if foreign.contains(where: { !agreed.contains($0.id) }) {
+            killAllWarning = foreign
+        } else {
+            end(targets)
+        }
+    }
+
+    private func end(_ targets: [CaffeinateProcess]) {
+        let results = targets.map { (process: $0, signal: terminate($0)) }
+        let signaled = results.filter { $0.signal == .sent }.map(\.process)
+        if !signaled.isEmpty {
+            printCommand("kill " + signaled.map { String($0.pid) }.joined(separator: " "))
+        } else if results.allSatisfy({ $0.signal == .gone }) {
+            printOutput("Nothing to stop: no caffeinate of yours is running")
+        }
+        for case let (process, .failed(code)) in results {
+            printOutput("kill \(process.pid): \(String(cString: strerror(code)))")
+        }
+        let ownRun = run.flatMap { run in signaled.contains { $0.pid == run.pid } ? run.id : nil }
+        isKillingAll = true
+        Task { await reportEnd(of: signaled, ownRun: ownRun) }
+    }
+
+    /// The signal only asks a process to end. What really ended is known from the list afterwards.
+    private func reportEnd(of signaled: [CaffeinateProcess], ownRun: UUID?) async {
+        defer { isKillingAll = false }
+        let signaledIDs = Set(signaled.map(\.id))
+        var left: [CaffeinateProcess]
+        do {
+            let deadline = ContinuousClock.now + .seconds(2)
+            while true {
+                left = try listProcesses()
+                let isOver = !left.contains { signaledIDs.contains($0.id) } && (ownRun == nil || run?.id != ownRun)
+                if isOver || ContinuousClock.now > deadline { break }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        } catch {
+            printOutput("Can't check what was stopped. \(error.localizedDescription)")
+            return
+        }
+
+        // Our own process has its line from finished(_:status:wasKilled:) already.
+        let ownEnded = ownRun != nil && run?.id != ownRun
+        let leftIDs = Set(left.map(\.id))
+        let ended = signaled.filter { !leftIDs.contains($0.id) && !(ownEnded && $0.parentPID == getpid()) }
+        if !ended.isEmpty {
+            printOutput("\(ended.count) \(ownEnded ? "other " : "")\(ended.count == 1 ? "process" : "processes") stopped")
+        }
+        // Also other users' processes and those that started after the check, but not one the user has just started here.
+        let stillRunning = left.filter { signaledIDs.contains($0.id) || $0.parentPID != getpid() }
+        if !stillRunning.isEmpty { printOutput("Still running: " + Self.describe(stillRunning)) }
+    }
+
+    private static func describe(_ processes: [CaffeinateProcess]) -> String {
+        let shown = processes.prefix(3).map { process in
+            guard !process.isMine else { return "PID \(process.pid)" }
+            let user = getpwuid(process.userID).map { String(cString: $0.pointee.pw_name) } ?? "user \(process.userID)"
+            return "PID \(process.pid) of \(user)"
+        }
+        return shown.joined(separator: ", ") + (processes.count > 3 ? " and \(processes.count - 3) more" : "")
+    }
+
+    // MARK: Helpers
 
     private func runDisplaySleep() {
         let process = Self.process(pmset, ["displaysleepnow"])

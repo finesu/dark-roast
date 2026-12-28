@@ -6,6 +6,7 @@ struct ContentView: View {
     /// Tests pass their own, so they never touch the user's clipboard.
     var pasteboard = NSPasteboard.general
     @Environment(\.colorScheme) private var colorScheme
+    @FocusState private var isTypingHours: Bool
 
     private var theme: Theme { .of(colorScheme) }
 
@@ -16,13 +17,18 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SegmentedRow(
                     name: "Display", options: [(.offNow, "Off now"), (.keepOn, "Keep on"), (.auto, "Auto")],
-                    selection: $brew.settings.display, theme: theme)
+                    selection: $brew.settings.display, theme: theme) {}
                 SegmentedRow(
-                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h"), (.eightHours, "8 h")],
-                    selection: $brew.settings.limit, theme: theme)
+                    name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h")],
+                    selection: preset, theme: theme
+                ) {
+                    HoursField(
+                        hours: brew.typedHours, isSelected: isCustomLimit, isFocused: $isTypingHours, theme: theme,
+                        onType: brew.typeHours)
+                }
                 hint
             }
-            buttons
+            actions
             TerminalPane(log: brew.log, nextCommand: brew.nextCommand, copyText: brew.commandToCopy, theme: theme, pasteboard: pasteboard)
         }
         .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
@@ -74,10 +80,23 @@ struct ContentView: View {
         }
     }
 
+    /// Picking a preset ends typing. The mouse does that anyway, VoiceOver doesn't.
+    private var preset: Binding<TimeLimit> {
+        Binding { brew.settings.limit } set: {
+            isTypingHours = false
+            brew.settings.limit = $0
+        }
+    }
+
+    private var isCustomLimit: Bool {
+        if case .custom = brew.settings.limit { true } else { false }
+    }
+
     private var hint: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(brew.settings.hint(
-                onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart))
+                onBattery: power.isOnBattery, isRunning: brew.isRunning, needsRestart: brew.needsRestart,
+                isTypingHours: isTypingHours))
             if Lid.exists {
                 Text("For here, not to go. Keep the lid open.")
                     .foregroundStyle(brew.isRunning ? theme.text : theme.muted)
@@ -88,6 +107,22 @@ struct ContentView: View {
         .foregroundStyle(theme.muted)
         // Room for two lines, so the window has the same height on Macs without a lid.
         .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
+    }
+
+    /// The buttons, or the card in their place. What drops the second click of a double click stays the same view
+    /// for both, so a double click on Kill all can't press a button of the card.
+    private var actions: some View {
+        VStack(spacing: 0) {
+            if let processes = brew.killAllWarning {
+                KillAllCard(
+                    processes: processes, theme: theme, cancel: brew.cancelKillAll, confirm: brew.confirmKillAll)
+                    // Closing the window with the card open is a Cancel too.
+                    .onDisappear { brew.cancelKillAll() }
+            } else {
+                buttons
+            }
+        }
+        .background(SingleClicksOnly())
     }
 
     private var buttons: some View {
@@ -103,13 +138,10 @@ struct ContentView: View {
             } else if brew.isRunning && brew.settings.display == .offNow {
                 secondButton("Display off") { brew.turnDisplayOff() }
             }
-            // Disabled until the app can do it, so it doesn't pretend to work.
-            Button("Kill all") {}
+            Button("Kill all") { brew.killAll() }
                 .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: false))
-                .disabled(true)
-                .help("Not available yet")
+                .help("Stops every caffeinate process of yours")
         }
-        .background(SingleClicksOnly())
     }
 
     private func mainButton(_ label: String, action: @escaping () -> Void) -> some View {

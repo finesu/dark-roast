@@ -37,12 +37,13 @@ struct FlagTile: View {
     }
 }
 
-/// A label and a track with equal segments, one of them selected.
-struct SegmentedRow<Value: Hashable>: View {
+/// A label and a track with equal segments, one of them selected. The last one can be a view of its own.
+struct SegmentedRow<Value: Hashable, Last: View>: View {
     let name: String
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
     let theme: Theme
+    @ViewBuilder var last: Last
 
     var body: some View {
         HStack(spacing: 8) {
@@ -55,6 +56,7 @@ struct SegmentedRow<Value: Hashable>: View {
                 ForEach(options, id: \.value) { option in
                     segment(option.label, value: option.value)
                 }
+                last
             }
             .padding(2)
             .background(theme.track, in: .rect(cornerRadius: 9))
@@ -66,21 +68,28 @@ struct SegmentedRow<Value: Hashable>: View {
         return Button { selection = value } label: {
             Text(label)
                 .font(.system(size: 12))
-                .foregroundStyle(isSelected ? theme.text : theme.muted)
-                .frame(maxWidth: .infinity)
-                .frame(height: 28)
-                .background {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: 7)
-                            .fill(theme.selected)
-                            .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
-                    }
-                }
-                .contentShape(.rect)
+                .segment(isSelected: isSelected, theme: theme)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(name): \(label)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+extension View {
+    /// The look of one segment in the track. All of it is clickable.
+    func segment(isSelected: Bool, theme: Theme) -> some View {
+        foregroundStyle(isSelected ? theme.text : theme.muted)
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(theme.selected)
+                        .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+                }
+            }
+            .contentShape(.rect)
     }
 }
 
@@ -91,6 +100,7 @@ struct BoxButtonStyle: ButtonStyle {
     let border: Color
     let isWide: Bool
     var isBold = false
+    var height = 36.0
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -99,7 +109,7 @@ struct BoxButtonStyle: ButtonStyle {
             .foregroundStyle(text)
             .padding(.horizontal, 14)
             .frame(maxWidth: isWide ? .infinity : nil)
-            .frame(height: 36)
+            .frame(height: height)
             .background(fill, in: .rect(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(border) }
             .opacity(isEnabled ? 1 : 0.4)
@@ -121,6 +131,9 @@ struct SingleClicksOnly: NSViewRepresentable {
         /// Whether the latest press was dropped. Its release goes the same way, wherever it lands: a button that got
         /// the press but not the release stays pressed, and the next click does nothing.
         private var dropsPress = false
+        /// Whether the latest first click was in here. The buttons can make this area smaller, and then
+        /// the second click lands on what has moved into their place.
+        private var firstClickWasInside = false
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -130,8 +143,10 @@ struct SingleClicksOnly: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
                 guard let self else { return event }
                 if event.type == .leftMouseDown {
-                    self.dropsPress = event.clickCount > 1 && event.window == self.window
+                    let isInside = event.window == self.window
                         && self.bounds.contains(self.convert(event.locationInWindow, from: nil))
+                    if event.clickCount == 1 { self.firstClickWasInside = isInside }
+                    self.dropsPress = event.clickCount > 1 && (isInside || self.firstClickWasInside)
                 }
                 return self.dropsPress ? nil : event
             }

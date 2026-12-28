@@ -4,7 +4,7 @@ import XCTest
 @testable import DarkRoast
 
 /// Presses the buttons of a real window: with mouse events, and as VoiceOver does it.
-/// `pmset` is a stand-in, so the display never turns off.
+/// `pmset` and the signal of Kill all are stand-ins that do nothing.
 @MainActor
 final class ClickTests: XCTestCase {
     /// The wide part of the button row. Start covers both halves. While running, Stop is on the left
@@ -15,13 +15,18 @@ final class ClickTests: XCTestCase {
     private let tile = CGPoint(x: 60, y: 100)
 
     private let copy = CGPoint(x: 268, y: 330)
+    private let killAll = CGPoint(x: 285, y: 285)
+    /// What Kill all finds. Made up, and nothing is signaled, so it stays in the list.
+    private var listed: [CaffeinateProcess] = []
 
     private var brew: Brew!
     private var pasteboard: NSPasteboard!
     private var window: NSWindow!
 
     override func setUp() async throws {
-        brew = Brew(caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"))
+        brew = Brew(
+            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/true"),
+            listProcesses: { [unowned self] in listed }, terminate: { _ in .sent })
         pasteboard = .withUniqueName()
         window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 453), styleMask: [.titled], backing: .buffered, defer: false)
@@ -70,6 +75,49 @@ final class ClickTests: XCTestCase {
         try await pause()
         try await doubleClick(right)
         XCTAssertEqual(texts.filter { $0 == "$ pmset displaysleepnow" }.count, 1)
+    }
+
+    /// The card takes the place of the row, right under the mouse.
+    func testDoubleClickOnKillAllOnlyOpensTheCard() async throws {
+        listed = [stranger]
+        try await doubleClick(killAll)
+        XCTAssertEqual(brew.killAllWarning, [stranger])
+        XCTAssertEqual(brew.log, [])
+    }
+
+    /// The row is lower than the card, so Copy command moves under the mouse.
+    func testDoubleClickOnTheRedButtonCopiesNothing() async throws {
+        listed = [stranger]
+        try await click(killAll)
+        try await doubleClick(CGPoint(x: copy.x, y: 342))
+        XCTAssertNil(brew.killAllWarning)
+        XCTAssertEqual(texts.first, "$ kill 48107")
+        XCTAssertNil(pasteboard.string(forType: .string))
+    }
+
+    func testButtonsOfTheCard() async throws {
+        listed = [stranger]
+        try await click(killAll)
+        try await press("Cancel")
+        try await pause()
+        XCTAssertNil(brew.killAllWarning)
+        XCTAssertEqual(brew.log, [])
+
+        try await click(killAll)
+        try await press("Kill all")
+        try await pause()
+        XCTAssertNil(brew.killAllWarning)
+        XCTAssertEqual(texts, ["$ kill 48107"])
+    }
+
+    func testClosingTheWindowCancelsKillAll() async throws {
+        listed = [stranger]
+        try await click(killAll)
+        XCTAssertNotNil(brew.killAllWarning)
+        window.contentView = nil
+        try await pause()
+        XCTAssertNil(brew.killAllWarning)
+        XCTAssertEqual(brew.log, [])
     }
 
     // MARK: A press held while the button changes
@@ -163,6 +211,10 @@ final class ClickTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    private let stranger = CaffeinateProcess(
+        pid: 48107, parentPID: 1, userID: getuid(), arguments: ["caffeinate", "-i", "-t", "300"],
+        startedAt: 0)
 
     private var texts: [String] { brew.log.map(\.text) }
 

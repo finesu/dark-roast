@@ -14,8 +14,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The one SwiftUI calls.
     convenience override init() {
         self.init(brew: Brew(
-            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset")))
+            caffeinate: URL(filePath: "/usr/bin/caffeinate"), pmset: URL(filePath: "/usr/bin/pmset"),
+            listProcesses: CaffeinateProcess.running, terminate: { $0.terminate() }))
     }
+
+    static let mainWindowID = "main"
 
     /// Set when the main window first appears. Only SwiftUI can open its own windows.
     var openMainWindow: (() -> Void)?
@@ -55,7 +58,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// so with About open the main window would stay closed.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         guard let openMainWindow else { return true }
-        openMainWindow()
+        // Opening a window that is already visible would put it in front of About.
+        if !isMainWindowVisible(in: sender) { openMainWindow() }
         return false
+    }
+
+    /// SwiftUI gives its window the id from `DarkRoastApp`. A minimized window doesn't count as visible.
+    private func isMainWindowVisible(in app: NSApplication) -> Bool {
+        app.windows.contains { $0.identifier?.rawValue == Self.mainWindowID && $0.isVisible }
     }
 }
