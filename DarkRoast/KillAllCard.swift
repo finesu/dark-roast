@@ -6,7 +6,8 @@ struct KillAllCard: View {
     let listChanged: Bool
     let theme: Theme
     let cancel: () -> Void
-    let confirm: () -> Void
+    /// Gets the list that this card shows.
+    let confirm: ([CaffeinateProcess]) -> Void
     private enum CardButton { case cancel, killAll }
     @FocusState private var focusedButton: CardButton?
 
@@ -28,7 +29,7 @@ struct KillAllCard: View {
                     .keyboardShortcut(.cancelAction)
                     .focused($focusedButton, equals: .cancel)
                     .buttonStyle(BoxButtonStyle(fill: .clear, text: theme.text, border: theme.line, isWide: true, height: 34))
-                Button("Kill all", action: confirm)
+                Button("Kill all") { confirm(processes) }
                     .buttonStyle(BoxButtonStyle(
                         fill: Theme.danger, text: .white, border: .clear, isWide: true, isBold: true, height: 34))
                     .focused($focusedButton, equals: .killAll)

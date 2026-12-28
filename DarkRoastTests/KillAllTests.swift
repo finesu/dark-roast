@@ -130,6 +130,25 @@ final class KillAllTests: XCTestCase {
         XCTAssertEqual(texts.last, "2 processes stopped")
     }
 
+    /// The second press was made before the card showed the new list.
+    func testOnlyTheListOnTheCardIsConfirmed() async throws {
+        let first = try startStranger()
+        brew.killAll()
+        let old = try XCTUnwrap(brew.killAllWarning)
+        let second = try startStranger()
+        let pids: Set = [first.processIdentifier, second.processIdentifier]
+        for _ in 0..<2 {
+            brew.confirmKillAll(shown: old)
+            XCTAssertEqual(Set(brew.killAllWarning?.map(\.pid) ?? []), pids)
+            XCTAssertTrue(brew.killAllListChanged)
+            XCTAssertEqual(signaled, [])
+        }
+        brew.confirmKillAll(shown: try XCTUnwrap(brew.killAllWarning))
+        XCTAssertNil(brew.killAllWarning)
+        await waitForLines(2)
+        XCTAssertEqual(Set(signaled), pids)
+    }
+
     func testCardOpenedAgainAfterCancelIsAFirstOne() async throws {
         madeUp = [made(pid: 1, arguments: ["caffeinate"])]
         brew.killAll()
@@ -564,4 +583,9 @@ final class KillAllTests: XCTestCase {
         }
         XCTFail("Waited 5 seconds for: \(what). The pane: \(texts)", file: file, line: line)
     }
+}
+
+private extension Brew {
+    /// A press on a card that shows the latest list.
+    func confirmKillAll() { confirmKillAll(shown: killAllWarning ?? []) }
 }

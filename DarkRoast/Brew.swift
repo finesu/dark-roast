@@ -191,8 +191,10 @@ final class Brew {
         killAll(unlessNewSince: [])
     }
 
-    func confirmKillAll() {
-        guard let shown = killAllWarning else { return }
+    /// `shown` is the list on the card that was pressed. The card can be behind `killAllWarning`: a press that waited
+    /// while the app was busy was made for the old list.
+    func confirmKillAll(shown: [CaffeinateProcess]) {
+        guard killAllWarning != nil else { return }
         killAllWarning = nil
         killAll(unlessNewSince: shown)
     }

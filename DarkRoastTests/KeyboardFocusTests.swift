@@ -181,6 +181,20 @@ final class KeyboardFocusTests: XCTestCase {
         }
     }
 
+    /// The app is busy, and both presses wait for it. The second one was made while the card still showed the old list.
+    func testPressesThatWaitedConfirmOnlyTheListOnTheScreen() async throws {
+        try await openCardAndFocusKillAll()
+        listed.append(Self.stranger(48108))
+        for _ in 0..<2 {
+            try post(.keyDown, " ", code: 49)
+            try post(.keyUp, " ", code: 49)
+        }
+        usleep(300_000)
+        try await pause()
+        XCTAssertEqual(signaled, [])
+        XCTAssertEqual(brew.killAllWarning, listed)
+    }
+
     /// The focus leaves the red button after every change, not only the first one.
     func testFocusLeavesKillAllEachTimeTheListChanges() async throws {
         try await openCardAndFocusKillAll()
