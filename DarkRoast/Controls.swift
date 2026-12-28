@@ -42,8 +42,15 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
     let name: String
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
+    /// The last view is in use, so it looks selected, although it may not be the choice yet.
+    var isLastInUse = false
     let theme: Theme
     @ViewBuilder var last: Last
+
+    /// The one segment that looks selected. What isn't among the options belongs to the last view.
+    private var lit: Int {
+        isLastInUse ? options.count : options.firstIndex { $0.value == selection } ?? options.count
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -53,43 +60,76 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
                 .frame(width: 50, alignment: .leading)
                 .accessibilityHidden(true)
             HStack(spacing: 0) {
-                ForEach(options, id: \.value) { option in
-                    segment(option.label, value: option.value)
+                ForEach(Array(options.enumerated()), id: \.element.value) { index, option in
+                    segment(option.label, value: option.value, isLit: index == lit)
                 }
                 last
+            }
+            .background {
+                Highlight(
+                    index: lit, count: options.count + (Last.self == EmptyView.self ? 0 : 1),
+                    hasRing: isLastInUse, theme: theme)
             }
             .padding(2)
             .background(theme.track, in: .rect(cornerRadius: 9))
         }
     }
 
-    private func segment(_ label: String, value: Value) -> some View {
-        let isSelected = selection == value
-        return Button { selection = value } label: {
+    private func segment(_ label: String, value: Value, isLit: Bool) -> some View {
+        Button { selection = value } label: {
             Text(label)
                 .font(.system(size: 12))
-                .segment(isSelected: isSelected, theme: theme)
+                .segment(isLit: isLit, theme: theme)
         }
         .buttonStyle(SubtlePressStyle(cornerRadius: 7))
         .cursor(.pointingHand)
         .accessibilityLabel("\(name): \(label)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        // The real choice, also while the plate is at the hours field.
+        .accessibilityAddTraits(selection == value ? .isSelected : [])
+    }
+}
+
+/// The plate under the selected segment. There is one for the whole track, so it can slide to the next choice.
+struct Highlight: View {
+    let index: Int
+    let count: Int
+    /// Around the hours field while it is typed into.
+    let hasRing: Bool
+    let theme: Theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { track in
+            let width = track.size.width / Double(count)
+            ZStack {
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(theme.selected)
+                    .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+                    .overlay {
+                        if hasRing { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.accent, lineWidth: 1.5) }
+                    }
+                    .frame(width: width)
+                    .offset(x: width * Double(index))
+                    // With a new id it is another plate: the old one goes at once, so there are never two.
+                    .id(reduceMotion ? index : 0)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+            }
+            // Bound to the index, so nothing moves when the window appears.
+            .animation(Self.animation(reduceMotion: reduceMotion), value: index)
+        }
+    }
+
+    static func animation(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.18) : .spring(duration: 0.35, bounce: 0.15)
     }
 }
 
 extension View {
-    /// The look of one segment in the track. All of it is clickable.
-    func segment(isSelected: Bool, theme: Theme) -> some View {
-        foregroundStyle(isSelected ? theme.text : theme.muted)
-            .frame(maxWidth: .infinity)
+    /// One segment in the track. All of it is clickable. The plate behind it is the track's.
+    func segment(isLit: Bool, theme: Theme) -> some View {
+        frame(maxWidth: .infinity)
             .frame(height: 28)
-            .background {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(theme.selected)
-                        .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
-                }
-            }
+            .animation(.easeInOut(duration: 0.2)) { $0.foregroundStyle(isLit ? theme.text : theme.muted) }
             .contentShape(.rect)
     }
 }

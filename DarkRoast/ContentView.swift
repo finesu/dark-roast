@@ -28,7 +28,7 @@ struct ContentView: View {
                     selection: $brew.settings.display, theme: theme) {}
                 SegmentedRow(
                     name: "Time", options: [(.none, "No limit"), (.oneHour, "1 h"), (.fiveHours, "5 h")],
-                    selection: preset, theme: theme
+                    selection: preset, isLastInUse: isTypingHours, theme: theme
                 ) {
                     HoursField(
                         hours: brew.typedHours, isSelected: isCustomLimit, isFocused: $isTypingHours, theme: theme,
