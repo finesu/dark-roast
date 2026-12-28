@@ -291,6 +291,24 @@ final class BrewTests: XCTestCase {
         XCTAssertEqual(limited.summary(at: limited.started.advanced(by: .seconds(3725))), "1:02:05 of 5:00:00 · PID \(limited.pid)")
     }
 
+    /// `caffeinate` exits some time after the limit.
+    func testSummaryNeverShowsMoreThanTheLimit() throws {
+        let brew = try makeBrew()
+        brew.settings.display = .auto
+        brew.settings.limit = .oneHour
+        brew.start()
+        let limited = try XCTUnwrap(brew.run)
+        for (seconds, time) in [(3599, "59:59"), (3600, "1:00:00"), (3601, "1:00:00"), (3660, "1:00:00")] {
+            XCTAssertEqual(
+                limited.summary(at: limited.started.advanced(by: .seconds(seconds))), "\(time) of 1:00:00 · PID \(limited.pid)")
+        }
+        brew.settings.limit = .none
+        brew.restart()
+        let unlimited = try XCTUnwrap(brew.run)
+        XCTAssertEqual(
+            unlimited.summary(at: unlimited.started.advanced(by: .seconds(360_000))), "100:00:00 · PID \(unlimited.pid)")
+    }
+
     func testCopyLeavesOutTheWatchedPID() throws {
         let brew = try makeBrew()
         XCTAssertEqual(brew.nextCommand, "caffeinate -ims\(watch) & pmset displaysleepnow")

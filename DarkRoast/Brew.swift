@@ -19,9 +19,11 @@ final class Brew {
 
         /// The line under the title: the time so far, the limit if there is one, and the PID.
         func summary(at now: SuspendingClock.Instant) -> String {
-            let time = Self.clock(max(0, Int(started.duration(to: now).components.seconds)))
-            let limit = settings.limit == .none ? "" : " of " + Self.clock(settings.limit.seconds)
-            return "\(time)\(limit) · PID \(pid)"
+            let elapsed = max(0, Int(started.duration(to: now).components.seconds))
+            guard settings.limit != .none else { return "\(Self.clock(elapsed)) · PID \(pid)" }
+            // `caffeinate` lets the Mac sleep when the limit is over, but exits later: after 252 seconds with `-t 240`.
+            let limit = settings.limit.seconds
+            return "\(Self.clock(min(elapsed, limit))) of \(Self.clock(limit)) · PID \(pid)"
         }
 
         /// 65 is "01:05" and 3665 is "1:01:05".
