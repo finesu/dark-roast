@@ -255,8 +255,7 @@ draft() {
     actual=$(gh release view "$tag" --repo "$repo" --json assets --jq '.assets[] | "\(.name) \(.size) \(.state)"' | sort)
     [[ $actual == "$expected" ]] || die "the draft has other files than expected:"$'\n'"$actual"
     # GitHub may refuse the commit when it changes a workflow. The files are already there then, only the title warns.
-    # TEMP: put back --target "$GITHUB_SHA"
-    gh release edit "$tag" --repo "$repo" --title "$name $version"
+    gh release edit "$tag" --repo "$repo" --target "$GITHUB_SHA" --title "$name $version"
     echo "The draft of $tag is ready"
 }
 

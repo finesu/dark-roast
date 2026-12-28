@@ -4,8 +4,6 @@ name: Release
 # the tag, stays a click of a person.
 on:
   workflow_dispatch:
-  push: # TEMP
-    branches: [release-build] # TEMP
 
 permissions:
   contents: read
@@ -25,7 +23,7 @@ jobs:
       contents: write # For the draft release.
     steps:
       - name: Refuse any branch but main
-        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/release-build' # TEMP: only main
+        if: github.ref != 'refs/heads/main'
         run: |
           echo "::error::Releases are built only from main"
           exit 1
