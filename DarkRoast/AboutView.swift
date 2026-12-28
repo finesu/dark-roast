@@ -11,7 +11,7 @@ struct AboutView: View {
     var body: some View {
         VStack(spacing: 0) {
             icon
-            Text("Dark Roast")
+            Text(verbatim: "Dark Roast")
                 .font(.system(size: 26, weight: .medium, design: .serif))
                 .accessibilityAddTraits(.isHeader)
                 .lineHeight(31.2, natural: 31)

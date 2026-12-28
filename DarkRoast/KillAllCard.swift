@@ -48,19 +48,21 @@ struct KillAllCard: View {
         }
     }
 
+    /// One process has a sentence of its own. The catalog can't do that: in Ukrainian its "one" is also 21 and 31.
     static func title(count: Int, listChanged: Bool) -> String {
         if listChanged {
-            return "The list has changed, so nothing was stopped. It now has "
-                + (count == 1 ? "a process that another app started:" : "\(count) processes that other apps started:")
+            return count == 1
+                ? String(localized: "The list has changed, so nothing was stopped. It now has a process that another app started:")
+                : String(localized: "The list has changed, so nothing was stopped. It now has \(count) processes that other apps started:")
         }
         return count == 1
-            ? "This also stops a process that another app started, possibly Claude Code:"
-            : "This also stops \(count) processes that other apps started, possibly Claude Code:"
+            ? String(localized: "This also stops a process that another app started, possibly Claude Code:")
+            : String(localized: "This also stops \(count) processes that other apps started, possibly Claude Code:")
     }
 
     /// At most three processes, so the card stays small.
     static func lines(_ processes: [CaffeinateProcess]) -> [String] {
         let shown = processes.prefix(3).map { "\($0.pid) \($0.commandLine)" }
-        return processes.count > 3 ? shown + ["and \(processes.count - 3) more"] : shown
+        return processes.count > 3 ? shown + [String(localized: "and \(processes.count - 3) more")] : shown
     }
 }

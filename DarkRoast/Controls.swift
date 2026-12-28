@@ -6,7 +6,7 @@ struct FlagTile: View {
     let flag: String
     let label: String
     let hint: ControlHint
-    let voiceOverHint: String
+    let voiceOverHint: LocalizedStringKey
     @Binding var isOn: Bool
     let theme: Theme
 
@@ -34,7 +34,7 @@ struct FlagTile: View {
         .cursor(.pointingHand)
         .hintCard(hint)
         .accessibilityHint(voiceOverHint)
-        .accessibilityLabel("\(flag), \(label)")
+        .accessibilityLabel(Text(verbatim: "\(flag), \(label)"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
@@ -86,7 +86,7 @@ struct SegmentedRow<Value: Hashable, Last: View>: View {
         }
         .buttonStyle(SubtlePressStyle(cornerRadius: 7))
         .cursor(.pointingHand)
-        .accessibilityLabel("\(name): \(label)")
+        .accessibilityLabel(Text(verbatim: "\(name): \(label)"))
         // The real choice, also while the plate is at the hours field.
         .accessibilityAddTraits(selection == value ? .isSelected : [])
     }
@@ -155,6 +155,8 @@ struct BoxButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 13, weight: isBold ? .semibold : .regular))
             .foregroundStyle(text)
+            // A row first offers each button an equal part. That is too little for a long Kill all, and it would wrap.
+            .fixedSize(horizontal: !isWide, vertical: false)
             .padding(.horizontal, 14)
             .frame(maxWidth: isWide ? .infinity : nil)
             .frame(height: height)

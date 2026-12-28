@@ -56,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered, defer: true)
         window.contentViewController = content
-        window.title = "About Dark Roast"
+        window.title = String(localized: "About Dark Roast")
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false

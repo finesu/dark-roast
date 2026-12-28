@@ -21,7 +21,8 @@ final class Brew {
             guard settings.limit != .none else { return "\(Self.clock(elapsed)) · PID \(pid)" }
             // `caffeinate` lets the Mac sleep when the limit is over, but exits later: after 252 seconds with `-t 240`.
             let limit = settings.limit.seconds
-            return "\(Self.clock(min(elapsed, limit))) of \(Self.clock(limit)) · PID \(pid)"
+            // The PID goes in as text: as a number it would get a separator, as in "12,345".
+            return String(localized: "\(Self.clock(min(elapsed, limit))) of \(Self.clock(limit)) · PID \(String(pid))")
         }
 
         /// When the time in the summary changes next.
@@ -131,7 +132,7 @@ final class Brew {
             try process.run()
         } catch {
             // Without caffeinate the display stays on too: the Mac could fall asleep behind it.
-            printOutput("caffeinate: \(error.localizedDescription)")
+            printOutput("caffeinate: \(Self.english(error))")
             return
         }
         let run = Run(id: id, process: process, settings: settings, pid: process.processIdentifier)
@@ -214,7 +215,7 @@ final class Brew {
             targets = try listProcesses().filter(\.isMine)
         } catch {
             // Without the list there is no way to warn, so it doesn't kill.
-            printOutput("Nothing stopped: can't read the process list. \(error.localizedDescription)")
+            printOutput("Nothing stopped: can't read the process list. \(Self.english(error))")
             return
         }
         // Only this app's own processes are its children.
@@ -259,7 +260,7 @@ final class Brew {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         } catch {
-            printOutput("Can't check what was stopped. \(error.localizedDescription)")
+            printOutput("Can't check what was stopped. \(Self.english(error))")
             return
         }
 
@@ -296,7 +297,7 @@ final class Brew {
         do {
             try process.run()
         } catch {
-            printOutput("pmset: \(error.localizedDescription)")
+            printOutput("pmset: \(Self.english(error))")
         }
     }
 
@@ -308,6 +309,18 @@ final class Brew {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         return process
+    }
+
+    /// What macOS says about an error, always in English like the rest of the pane. `localizedDescription` is in the
+    /// app's language. These are the two kinds of errors that `Process` and the process list give.
+    static func english(_ error: Error) -> String {
+        if let error = error as? CocoaError, error.code == .fileNoSuchFile, let path = error.filePath {
+            return "The file “\(URL(filePath: path).lastPathComponent)” doesn’t exist."
+        }
+        if let error = error as? POSIXError {
+            return "The operation couldn’t be completed. \(String(cString: strerror(error.code.rawValue)))"
+        }
+        return error.localizedDescription
     }
 
     private func printCommand(_ text: String) { add("$ " + text, isCommand: true) }

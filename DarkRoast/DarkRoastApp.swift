@@ -7,7 +7,7 @@ struct DarkRoastApp: App {
     @State private var power = PowerSource()
 
     var body: some Scene {
-        Window("Dark Roast", id: AppDelegate.mainWindowID) {
+        Window(Text(verbatim: "Dark Roast"), id: AppDelegate.mainWindowID) {
             ContentView(brew: appDelegate.brew, power: power)
                 .onAppear { appDelegate.openMainWindow = { openWindow(id: AppDelegate.mainWindowID) } }
         }

@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the hint card says about each control. VoiceOver has its own, shorter texts.
 enum ControlHint: CaseIterable {
     case idleSleep, diskSleep, systemSleep
@@ -13,39 +15,56 @@ enum ControlHint: CaseIterable {
     private var texts: (title: String, text: String) {
         switch self {
         case .idleSleep:
-            ("Stay awake when idle", "Your Mac won’t fall asleep just because nobody touches it. Usually this one is enough.")
+            (String(localized: "Stay awake when idle"),
+             String(localized: "Your Mac won’t fall asleep just because nobody touches it. Usually this one is enough."))
         case .diskSleep:
-            ("Keep disks awake", "Idle disks won’t go to sleep. Useful with external hard drives.")
+            (String(localized: "Keep disks awake"),
+             String(localized: "Idle disks won’t go to sleep. Useful with external hard drives."))
         case .systemSleep:
-            ("Stay awake on power", "Stronger than -i, but works only while plugged in. On battery it does nothing.")
+            (String(localized: "Stay awake on power"),
+             String(localized: "Stronger than -i, but works only while plugged in. On battery it does nothing."))
         case .offNow:
-            ("Lights out, coffee on", "Start turns the display off right away. That may lock your Mac.")
+            (String(localized: "Lights out, coffee on"),
+             String(localized: "Start turns the display off right away. That may lock your Mac."))
         case .keepOn:
-            ("Screen stays on", "The display won’t go to sleep while caffeinate runs.")
+            (String(localized: "Screen stays on"),
+             String(localized: "The display won’t go to sleep while caffeinate runs."))
         case .auto:
-            ("Leave the screen to macOS", "It turns off on its usual schedule. No barista needed.")
+            (String(localized: "Leave the screen to macOS"),
+             String(localized: "It turns off on its usual schedule. No barista needed."))
         case .noLimit:
-            ("Until you stop it", "Runs until you press Stop or quit Dark Roast.")
+            (String(localized: "Until you stop it"),
+             String(localized: "Runs until you press Stop or quit Dark Roast."))
         case .oneHour:
-            ("One hour, then done", "After that your Mac can sleep as usual.")
+            (String(localized: "One hour, then done"),
+             String(localized: "After that your Mac can sleep as usual."))
         case .fiveHours:
-            ("Five hours, then done", "After that your Mac can sleep as usual.")
+            (String(localized: "Five hours, then done"),
+             String(localized: "After that your Mac can sleep as usual."))
         case .hours:
-            ("Your own number", "Type whole hours, from 1 to 99.")
+            (String(localized: "Your own number"),
+             String(localized: "Type whole hours, from 1 to 99."))
         case .lid:
-            ("Why keep it open?", "Closing the lid usually puts your Mac to sleep.")
+            (String(localized: "Why keep it open?"),
+             String(localized: "Closing the lid usually puts your Mac to sleep."))
         case .start:
-            ("Run the command below", "Closing the window won’t stop it. Quitting the app will.")
+            (String(localized: "Run the command below"),
+             String(localized: "Closing the window won’t stop it. Quitting the app will."))
         case .stop:
-            ("Stop only this one", "Other apps’ caffeinate keeps running.")
+            (String(localized: "Stop only this one"),
+             String(localized: "Other apps’ caffeinate keeps running."))
         case .restart:
-            ("Apply the new choices", "Stops and starts again. The time starts over too.")
+            (String(localized: "Apply the new choices"),
+             String(localized: "Stops and starts again. The time starts over too."))
         case .displayOff:
-            ("Screen off again", "Turns the display off now. The brew goes on.")
+            (String(localized: "Screen off again"),
+             String(localized: "Turns the display off now. The brew goes on."))
         case .killAll:
-            ("Stop every caffeinate", "Yours and other apps’. If there are others, it asks first.")
+            (String(localized: "Stop every caffeinate"),
+             String(localized: "Yours and other apps’. If there are others, it asks first."))
         case .copyCommand:
-            ("Take it to Terminal", "Copies the command without -w, which ties it to this app.")
+            (String(localized: "Take it to Terminal"),
+             String(localized: "Copies the command without -w, which ties it to this app."))
         }
     }
 }
