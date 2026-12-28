@@ -41,7 +41,8 @@ struct HintTiming {
         // A control that appears under a resting pointer brings no card, unless there was one before it.
         guard isBlocked || hovered != nil, hint != hovered else { return }
         hovered = hint
-        if !isBlocked { ask(for: hint, from: .pointer, at: now) }
+        // The pointer hasn't done anything, so it doesn't take the card from Tab.
+        if !isBlocked, source == .pointer { ask(for: hint, from: .pointer, at: now) }
     }
 
     mutating func tabPressed(at now: Instant) { lastTab = now }

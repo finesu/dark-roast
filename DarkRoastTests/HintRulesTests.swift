@@ -215,6 +215,31 @@ final class HintTimingTests: XCTestCase {
         XCTAssertEqual(timing.shown, .diskSleep)
     }
 
+    /// The pointer rests on Stop, Tab has gone to -i, and the time is over: Start comes under the pointer.
+    func testControlThatChangesUnderThePointerLeavesTheCardOfTab() {
+        open(.stop)
+        tab(to: .idleSleep)
+        timing.controlsChanged(to: all.subtracting([.stop]), under: .start, at: now)
+        XCTAssertEqual(timing.shown, .idleSleep)
+        wait(1000)
+        XCTAssertEqual(timing.shown, .idleSleep)
+        // The pointer has its say again once it moves to another control.
+        hover(.killAll)
+        XCTAssertEqual(timing.shown, .killAll)
+    }
+
+    /// The same before the card of Tab is there.
+    func testControlThatChangesUnderThePointerLeavesTheWaitingCardOfTab() {
+        open(.stop)
+        hover(nil)
+        wait(120)
+        hover(.stop)
+        tab(to: .idleSleep)
+        timing.controlsChanged(to: all.subtracting([.stop]), under: .start, at: now)
+        wait(400)
+        XCTAssertEqual(timing.shown, .idleSleep)
+    }
+
     func testLeavingPointerDoesntHideTheCardOfTab() {
         open(.killAll)
         tab(to: .idleSleep)
