@@ -59,8 +59,8 @@ struct PressEffect: ViewModifier {
             }
             .scaleEffect(PressLook.scale(isDown: look.isDown, smallest: smallest, reduceMotion: reduceMotion))
             .animation(look.isDown ? .easeOut(duration: 0.05) : .spring(duration: 0.3, bounce: 0.25), value: look.isDown)
-            // Outside the scale, so the button keeps its full size for the mouse. Otherwise a press at the very edge
-            // would shrink away from the mouse, and its release wouldn't count.
+            // Outside the scale, so the button keeps its full size for the mouse. Otherwise a quick second press
+            // at the very edge would miss it while it is still small.
             .contentShape(.rect)
             .onChange(of: isPressed) { isPressed ? look.pressed() : look.released() }
             // A button that goes away while it is held never hears of the release.

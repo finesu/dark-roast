@@ -152,7 +152,8 @@ final class PressLookTests: XCTestCase {
 
     // MARK: The edge
 
-    /// The button shrinks away from the mouse here, and the release still has to count.
+    /// The button shrinks away from the mouse here, and the release still has to count. On macOS 27 it does
+    /// wherever the content shape is, so this only watches that it stays so.
     func testPressAtTheVeryEdgeCounts() async throws {
         try await hold(CGPoint(x: 16.5, y: 285))
         XCTAssertTrue(brew.isRunning, "Start")
@@ -161,6 +162,14 @@ final class PressLookTests: XCTestCase {
         brew.settings.display = .auto
         try await hold(CGPoint(x: 76.5, y: 150))
         XCTAssertEqual(brew.settings.display, .offNow, "The first segment")
+    }
+
+    /// As in a quick second press, before the button has come back up.
+    func testPressAtTheEdgeOfAShrunkButtonCounts() async throws {
+        main.pressed()
+        try await pause()
+        try await hold(CGPoint(x: 16.5, y: 285))
+        XCTAssertTrue(brew.isRunning)
     }
 
     // MARK: Helpers
