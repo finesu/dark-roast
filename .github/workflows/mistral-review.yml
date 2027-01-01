@@ -32,6 +32,7 @@ jobs:
       MAX_TURNS: "30"
       TIME_LIMIT: "600" # Seconds.
       MAX_DIFF_BYTES: "400000"
+      MAX_ANSWER_BYTES: "50000" # A comment holds 65536 characters.
       VIBE_HOME: ${{ github.workspace }}/../vibe-home
       WORK: ${{ github.workspace }}/../vibe-work
     steps:
@@ -145,10 +146,17 @@ jobs:
             if [ "$(wc -c < "$WORK/full.diff")" -gt "$MAX_DIFF_BYTES" ]; then
               printf '⚠️ The diff is too long. Only its first %s bytes were reviewed.\n\n' "$MAX_DIFF_BYTES"
             fi
-            head -c 50000 "$WORK/answer.md" | iconv -c -f UTF-8 -t UTF-8
+            if [ "$(wc -c < "$WORK/answer.md")" -gt "$MAX_ANSWER_BYTES" ]; then
+              printf '⚠️ The answer is too long and is cut after %s bytes. The whole one is in the summary of the run.\n\n' "$MAX_ANSWER_BYTES"
+            fi
+            # The cut can split a character. iconv drops it, but ends with an error, which must not stop the report.
+            head -c "$MAX_ANSWER_BYTES" "$WORK/answer.md" | iconv -c -f UTF-8 -t UTF-8 || true
             jq -r --arg model "$MODEL" '"\n\n<sub>\($model), \(.steps // 0) model calls, \(.usage.input_tokens // 0) tokens in (\(.usage.cached_input_tokens // 0) cached), \(.usage.output_tokens // 0) out, $\((.cost_usd // 0) * 10000 | round / 10000) at list prices</sub>"' "$export_json"
           } > "$WORK/report.md"
           cat "$WORK/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(wc -c < "$WORK/answer.md")" -gt "$MAX_ANSWER_BYTES" ]; then
+            { printf '\n\n## The whole answer\n\n'; cat "$WORK/answer.md"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           end="end-$(openssl rand -hex 16)"
           { echo "report<<$end"; cat "$WORK/report.md"; echo "$end"; } >> "$GITHUB_OUTPUT"
           [ $ok = true ]
