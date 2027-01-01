@@ -118,6 +118,24 @@ jobs:
             --max-turns "$MAX_TURNS" --max-price "$MAX_PRICE" --time-limit "$TIME_LIMIT" \
             --output text --output-dir "$WORK/out" > "$WORK/answer.md" || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
+      # Temporary: which models this key can use. Prints only names, prices and status codes.
+      - name: List the models of the key
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          get() { curl -sS -H "Authorization: Bearer $MISTRAL_API_KEY" "https://api.mistral.ai/v1/$1"; }
+          echo "Catalog of Vibe:"
+          get 'model-catalog?surface=vibe-code' | jq -c '.models[]? | {id, label, recommended, requires, aliases, pricing}' || true
+          echo "Chat models and a one-token call to each:"
+          get models | jq -r '.data[]? | select(.capabilities.completion_chat and .capabilities.function_calling) | .id' | sort -u > "$WORK/models"
+          wc -l < "$WORK/models"
+          while read -r id; do
+            code=$(jq -n --arg m "$id" '{model: $m, max_tokens: 1, messages: [{role: "user", content: "hi"}]}' |
+              curl -sS -m 20 -o "$WORK/reply" -w '%{http_code}' -H "Authorization: Bearer $MISTRAL_API_KEY" \
+                -H 'Content-Type: application/json' -d @- https://api.mistral.ai/v1/chat/completions) || true
+            echo "$code $id $(jq -r '.message? // empty | tostring' "$WORK/reply" 2>/dev/null | head -c 120)"
+            sleep 1.5
+          done < "$WORK/models"
       # A run that failed or was cut short must never look like a clean review.
       - name: Make the report
         id: report
