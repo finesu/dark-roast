@@ -20,7 +20,7 @@ jobs:
     # A fork gets no secrets, so its PRs are skipped.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     outputs:
@@ -30,9 +30,9 @@ jobs:
       MODEL: mistral-5-flash # Needs a paid plan of Vibe. The free one allows mistral-5-nano.
       MAX_PRICE: "0.25" # Dollars, by the prices in config.toml below.
       MAX_TURNS: "30"
-      TIME_LIMIT: "600" # Seconds.
+      TIME_LIMIT: "1200" # Seconds. Flash needs 6 minutes for a diff of 200 lines.
       MAX_DIFF_BYTES: "400000"
-      MAX_ANSWER_BYTES: "50000" # A comment holds 65536 characters.
+      MAX_ANSWER_BYTES: "30000" # A comment holds 65536 characters, and each @ becomes two.
       VIBE_HOME: ${{ github.workspace }}/../vibe-home
       WORK: ${{ github.workspace }}/../vibe-work
     steps:
