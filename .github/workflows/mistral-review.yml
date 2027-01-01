@@ -1,6 +1,6 @@
 name: Mistral review
 
-# A third reviewer next to Codex and Devin. On every push to a PR, drafts too, Mistral reads the changes and
+# An outside reviewer next to Codex. On every push to a PR, drafts too, Mistral reads the changes and
 # its findings become a comment. It can't change code, push or merge.
 on:
   pull_request:
