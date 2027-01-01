@@ -27,7 +27,7 @@ jobs:
       # GitHub empties an output that holds a secret, so the key can't get into the comment this way.
       report: ${{ steps.report.outputs.report }}
     env:
-      MODEL: mistral-5-flash
+      MODEL: mistral-5-nano # Flash needs a paid plan of Vibe.
       MAX_PRICE: "0.25" # Dollars, by the prices in config.toml below.
       MAX_TURNS: "30"
       TIME_LIMIT: "600" # Seconds.
@@ -65,10 +65,11 @@ jobs:
           name = "$MODEL"
           provider = "mistral"
           alias = "$MODEL"
+          thinking = "high"
           # Dollars per million tokens. Without them the model counts as free and MAX_PRICE never stops it.
-          input_price = 0.21
-          output_price = 0.6
-          cached_input_price = 0.025
+          input_price = 0.105
+          output_price = 0.3
+          cached_input_price = 0.0125
 
           [tools.bash]
           permission = "never"
